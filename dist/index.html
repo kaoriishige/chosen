@@ -1248,10 +1248,10 @@
         {
           id: "step1",
           num: "1",
-          title: "業種と公式ホームページ・SNS URLの入力",
-          shortName: "業種・HP/SNS",
+          title: "企業・店舗名と住所・HP/SNSの入力",
+          shortName: "企業情報・Web調査",
           tag: "STEP 1: 事業概要の特定",
-          desc: "事業の業種を選択し、公式ホームページやSNS（Instagram・X・YouTube・note等）のURLを入力してください。URLから事業内容や特徴を自動解析し、5つの切り口を生成します。",
+          desc: "「企業・店舗名＋住所」でWeb上の情報をまるごと自動調査するか、公式HP・SNSのURLを入力してください。商品・サービス・事業の特徴と5つの切り口を自動生成します。",
           icon: "🏢"
         },
         {
@@ -1765,6 +1765,8 @@
           companyWebsiteUrl: "",
           snsUrls: "",
           companyName: "月見の湯 翠水亭",
+          companyAddress: "",
+          researchSources: [],
           business: "静かな自然に囲まれた山あいに佇む、全室ペット同伴対応の客室と、100%源泉かけ流し天然温泉、地元の旬の素材を活かした個室会席料理を提供する小さな温泉宿。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["宿泊・観光・温泉旅館"])),
           innovationAction: "『ペット体調不良時の当日キャンセル無料保証』と『源泉ぬる湯の個別湯治プログラム』を新設し、競合が真似できない強固なビコーズを創出する。",
@@ -1929,6 +1931,41 @@
               <p class="question-desc">${escapeHtml(currentStage.desc)}</p>
             </div>
 
+            <!-- ★企業・店舗名＋住所でWeb上の全情報を自動調査ボックス -->
+            <div class="url-fetcher-box" style="background:linear-gradient(135deg, #f5f3ff, #eef2ff); border-color:#c4b5fd; margin-bottom:14px;">
+              <div class="url-fetcher-header">
+                <div class="url-fetcher-title" style="color:#4c1d95;">
+                  <span>🔍</span>
+                  <span>企業・店舗名と住所からWeb上の全情報を自動調査</span>
+                </div>
+                <span style="font-size:0.75rem; color:#6d28d9; font-weight:700;">公式サイト・口コミ・紹介記事を横断調査！</span>
+              </div>
+              <p style="margin:0 0 10px; font-size:0.79rem; color:var(--ink-soft); line-height:1.5;">
+                企業・店舗名と住所を入力してボタンを押すと、Web上の公開データ（公式サイト・予約サイト・口コミ・紹介記事など）をまとめて調査し、下の<strong>「商品・サービス・事業の特徴」欄を自動記入</strong>します。
+              </p>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
+                <div>
+                  <label for="companyNameInput" style="display:block; font-size:0.78rem; font-weight:700; color:#4c1d95; margin-bottom:4px;">
+                    🏢 企業・店舗名・屋号 <span class="req" style="margin-left:4px;">必須</span>
+                  </label>
+                  <input type="text" id="companyNameInput" class="form-input" style="width:100%; background:#ffffff;" placeholder="例：月見の湯 翠水亭、株式会社グロースIT" value="${escapeHtml(state.answers.companyName || '')}" />
+                </div>
+                <div>
+                  <label for="companyAddressInput" style="display:block; font-size:0.78rem; font-weight:700; color:#4c1d95; margin-bottom:4px;">
+                    📍 住所・所在地（都道府県・市区町村など）
+                  </label>
+                  <input type="text" id="companyAddressInput" class="form-input" style="width:100%; background:#ffffff;" placeholder="例：栃木県那須塩原市、東京都渋谷区〇〇" value="${escapeHtml(state.answers.companyAddress || '')}" />
+                </div>
+              </div>
+              <div style="display:flex; justify-content:flex-end;">
+                <button type="button" id="researchCompanyBtn" class="url-fetch-btn" style="padding:10px 20px; background:linear-gradient(135deg, #6d28d9, #0d9488);">
+                  <span>🔎</span>
+                  <span id="researchBtnLabel">Web上を調査して事業特徴を自動記入</span>
+                </button>
+              </div>
+              <div id="researchStatusMsg" class="url-status-msg"></div>
+            </div>
+
             <!-- 公式HP・SNS自動解析ボックス -->
             <div class="url-fetcher-box">
               <div class="url-fetcher-header">
@@ -1975,22 +2012,14 @@
               </select>
             </div>
 
-            <!-- 会社名・屋号 -->
-            <div class="form-group">
-              <label class="form-label" for="companyNameInput">
-                <span>会社名・屋号・ブランド名</span>
-              </label>
-              <input type="text" id="companyNameInput" class="form-input" placeholder="例：月見の湯 翠水亭、株式会社グロースIT" value="${escapeHtml(state.answers.companyName)}" />
-            </div>
-
             <!-- 事業概要・商品サービスの特徴 -->
             <div class="form-group">
               <label class="form-label" for="businessInput">
                 <span>商品・サービス・事業の特徴</span>
                 <span class="req">必須</span>
               </label>
-              <p class="form-helper">どんな商品やサービスを提供しているか、特徴やこだわりを簡単に書いてください（HPから自動反映も可能）。</p>
-              <textarea id="businessInput" class="form-textarea" style="min-height:100px;" placeholder="例：静かな自然に囲まれた山あいで、全室ペット同伴対応の客室と、加水加温なしの100%源泉かけ流し温泉、個室会席料理を提供する小さな温泉宿です。">${escapeHtml(state.answers.business)}</textarea>
+              <p class="form-helper">上の「Web自動調査」または「HP・SNS解析」を実行すると自動記入されます。直接追記・修正も可能です。</p>
+              <textarea id="businessInput" class="form-textarea" style="min-height:115px;" placeholder="例：静かな自然に囲まれた山あいで、全室ペット同伴対応の客室と、加水加温なしの100%源泉かけ流し温泉、地元の旬の料理を提供する小さな温泉宿です。">${escapeHtml(state.answers.business)}</textarea>
               <div class="voice-bar">
                 <button type="button" class="voice-btn" data-target="businessInput">🎙 話して入力</button>
                 <span class="voice-hint">マイクを押して話すと文字入力できます</span>
@@ -2561,11 +2590,17 @@
         if (stepNum === 0) {
           const indSelect = document.getElementById("industrySelect");
           const compInput = document.getElementById("companyNameInput");
+          const addrInput = document.getElementById("companyAddressInput");
           const bizInput = document.getElementById("businessInput");
           const webInput = document.getElementById("websiteUrlInput");
           const snsInput = document.getElementById("snsUrlsInput");
           const fetchBtn = document.getElementById("fetchUrlBtn");
+          const researchBtn = document.getElementById("researchCompanyBtn");
 
+          if (addrInput) addrInput.addEventListener("input", (e) => {
+            state.answers.companyAddress = e.target.value;
+            saveState();
+          });
           if (webInput) webInput.addEventListener("input", (e) => {
             state.answers.companyWebsiteUrl = e.target.value;
             saveState();
@@ -2574,6 +2609,7 @@
             state.answers.snsUrls = e.target.value;
             saveState();
           });
+          if (researchBtn) researchBtn.addEventListener("click", executeCompanyResearch);
 
           if (indSelect) indSelect.addEventListener("change", (e) => {
             state.answers.industryFamily = e.target.value;
@@ -2723,6 +2759,118 @@
         if (sInn) sInn.textContent = state.answers.innovationAction ? (state.answers.innovationAction.substring(0, 32) + "…") : "未設定";
         if (sPla) sPla.textContent = state.answers.platformAction ? (state.answers.platformAction.substring(0, 32) + "…") : "未設定";
         if (sTou) sTou.textContent = state.answers.touchpointAction ? (state.answers.touchpointAction.substring(0, 32) + "…") : "未設定";
+      }
+
+      // ==========================================
+      // 企業・店舗名＋住所からのWebまるごと自動調査機能
+      // ==========================================
+      async function executeCompanyResearch() {
+        const nameInput = document.getElementById("companyNameInput");
+        const addrInput = document.getElementById("companyAddressInput");
+        const statusMsg = document.getElementById("researchStatusMsg");
+        const btn = document.getElementById("researchCompanyBtn");
+        const btnLabel = document.getElementById("researchBtnLabel");
+
+        if (!statusMsg) return;
+
+        const companyName = nameInput ? nameInput.value.trim() : "";
+        const address = addrInput ? addrInput.value.trim() : "";
+
+        if (!companyName) {
+          statusMsg.className = "url-status-msg error";
+          statusMsg.textContent = "企業・店舗名を入力してください（例：赤沢温泉旅館 など）";
+          if (nameInput) nameInput.focus();
+          return;
+        }
+
+        state.answers.companyName = companyName;
+        state.answers.companyAddress = address;
+        saveState();
+
+        if (btn) btn.disabled = true;
+        if (btnLabel) btnLabel.textContent = "Web上を調査中（10〜15秒ほどお待ちください）…";
+        statusMsg.className = "url-status-msg info";
+        statusMsg.textContent = `「${companyName}${address ? " " + address : ""}」について、公式サイト・口コミ・紹介記事などWeb上の公開データを横断調査しています…`;
+
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 28000);
+          const res = await fetch("/.netlify/functions/research-company", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              companyName,
+              address,
+              industryFamily: state.answers.industryFamily,
+              websiteUrl: state.answers.companyWebsiteUrl || "",
+              snsUrls: state.answers.snsUrls || ""
+            })
+          });
+          clearTimeout(tid);
+
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data) {
+            throw new Error((data && data.error) || "Web調査サーバーに接続できませんでした。");
+          }
+
+          if (!data.businessSummary) {
+            throw new Error("Web上で十分な公開情報が見つかりませんでした。住所を少し広くするか、下のURL欄・特徴欄にご記入ください。");
+          }
+
+          // 1. 商品・サービス・事業の特徴を自動記入
+          state.answers.business = data.businessSummary;
+          const bizInput = document.getElementById("businessInput");
+          if (bizInput) bizInput.value = data.businessSummary;
+
+          // 2. 見つかった公式HP・SNS URLを自動反映（未入力の場合）
+          if (data.detectedWebsiteUrl && !state.answers.companyWebsiteUrl) {
+            state.answers.companyWebsiteUrl = data.detectedWebsiteUrl;
+            const webInput = document.getElementById("websiteUrlInput");
+            if (webInput) webInput.value = data.detectedWebsiteUrl;
+          }
+          if (Array.isArray(data.detectedSnsUrls) && data.detectedSnsUrls.length > 0 && !state.answers.snsUrls) {
+            state.answers.snsUrls = data.detectedSnsUrls.join("\n");
+            const snsInput = document.getElementById("snsUrlsInput");
+            if (snsInput) snsInput.value = state.answers.snsUrls;
+          }
+
+          // 3. 業種を自動反映
+          if (data.industryFamily) {
+            state.answers.industryFamily = data.industryFamily;
+            const indSelect = document.getElementById("industrySelect");
+            if (indSelect) indSelect.value = data.industryFamily;
+          }
+
+          // 4. 調査ソースを保存
+          state.answers.researchSources = Array.isArray(data.sources) ? data.sources : [];
+
+          // 5. 収集した実データから5つの切り口を自動生成
+          const fullTextForSlots = `${companyName} ${address} ${data.businessSummary} ${data.rawCombinedText || ""}`;
+          const dynamicSlots = generateDynamicSlotsFromText(fullTextForSlots, companyName, state.answers.industryFamily);
+          if (dynamicSlots && dynamicSlots.length === 5) {
+            state.answers.slots = dynamicSlots;
+          }
+
+          saveState();
+          renderStrategyBoard();
+
+          const sourcesHtml = (data.sources || []).slice(0, 4).map(s =>
+            `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="color:#0f766e; text-decoration:underline; margin-right:8px;">${escapeHtml((s.title || s.url).substring(0, 28))}</a>`
+          ).join("");
+
+          statusMsg.className = "url-status-msg success";
+          statusMsg.innerHTML = `✅ Web上の${(data.sources || []).length}件の公開データから調査完了！下の「商品・サービス・事業の特徴」欄に自動記入し、5つの切り口を生成しました。${sourcesHtml ? `<div style="margin-top:6px; font-size:0.74rem; line-height:1.5;"><strong>調査元:</strong> ${sourcesHtml}</div>` : ""}`;
+          showToast("🔎 Web調査が完了し、事業の特徴と5つの切り口を自動記入しました！");
+        } catch (err) {
+          statusMsg.className = "url-status-msg error";
+          statusMsg.textContent = err && err.name === "AbortError"
+            ? "Web調査がタイムアウトしました。もう一度お試しいただくか、公式HP・SNSのURLから解析してください。"
+            : (err?.message || "Web調査中にエラーが発生しました。下の欄に直接ご記入いただくこともできます。");
+        } finally {
+          if (btn) btn.disabled = false;
+          if (btnLabel) btnLabel.textContent = "Web上を調査して事業特徴を自動記入";
+        }
       }
 
       // ==========================================
@@ -3552,7 +3700,7 @@
         const cName = state.answers.companyName || "当社";
 
         let md = `# ビコーズ・マトリクス（${cName}・5つの切り口一覧表）\n\n`;
-        md += `業種: ${ind} | 公式URL: ${state.answers.companyWebsiteUrl || "未登録"}${state.answers.snsUrls ? ` | 公式SNS: ${state.answers.snsUrls.replace(/\n+/g, ", ")}` : ""}\n\n`;
+        md += `業種: ${ind}${state.answers.companyAddress ? ` | 所在地: ${state.answers.companyAddress}` : ""} | 公式URL: ${state.answers.companyWebsiteUrl || "未登録"}${state.answers.snsUrls ? ` | 公式SNS: ${state.answers.snsUrls.replace(/\n+/g, ", ")}` : ""}\n\n`;
         md += `| 優先順位 | 切り口テーマ | ① 誰に（理想顧客） | 顧客の洞察（悩み・望み） | ② 約束する成果 | ③ 信頼のビコーズ（根拠） | マーケティング用途 |\n`;
         md += `|---|---|---|---|---|---|---|\n`;
 
@@ -3616,7 +3764,7 @@
 
         let brief = `# 戦略ブリーフ：選ばれる理由（5つの切り口マトリクス）
 企業名: ${cName}
-業種: ${ind}
+業種: ${ind}${state.answers.companyAddress ? `\n所在地: ${state.answers.companyAddress}` : ""}
 公式URL: ${state.answers.companyWebsiteUrl || "未登録"}${state.answers.snsUrls ? `\n公式SNS: ${state.answers.snsUrls.replace(/\n+/g, ", ")}` : ""}
 
 ## 1. メイン看板宣言（第1優先フラッグシップ）
@@ -3654,6 +3802,8 @@
           companyWebsiteUrl: "https://example-ryokan.co.jp",
           snsUrls: "",
           companyName: "月見の湯 翠水亭",
+          companyAddress: "",
+          researchSources: [],
           business: "静かな自然に囲まれた山あいに佇む、全室ペット同伴対応の客室と、100%源泉かけ流し天然温泉、地元の旬の素材を活かした個室会席料理を提供する小さな温泉宿。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["宿泊・観光・温泉旅館"])),
           innovationAction: "『ペット体調不良時の当日キャンセル無料保証』と『源泉ぬる湯の個別湯治プログラム』を新設し、競合が真似できない強固なビコーズを創出する。",
@@ -3675,6 +3825,8 @@
           companyWebsiteUrl: "https://growth-workflow.sample.jp",
           snsUrls: "",
           companyName: "株式会社グロースワークス",
+          companyAddress: "",
+          researchSources: [],
           business: "中小企業のバックオフィス業務・受発注管理を自動化し、専任コンサルタントが定着まで伴走するクラウド業務DX支援サービス。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["BtoB・IT・SaaS・受託開発"])),
           innovationAction: "他社にない『90日間成果未達成時の全額返金保証』と『社内定着率95%保証パック』を正式リリースし、顧客の意思決定リスクを極限まで下げる。",
@@ -3699,6 +3851,8 @@
           companyWebsiteUrl: "",
           snsUrls: "",
           companyName: "月見の湯 翠水亭",
+          companyAddress: "",
+          researchSources: [],
           business: "静かな自然に囲まれた山あいに佇む、全室ペット同伴対応の客室と、100%源泉かけ流し天然温泉、地元の旬の素材を活かした個室会席料理を提供する小さな温泉宿。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["宿泊・観光・温泉旅館"])),
           innovationAction: "",
