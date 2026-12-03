@@ -1248,10 +1248,10 @@
         {
           id: "step1",
           num: "1",
-          title: "業種と公式ホームページURLの入力",
-          shortName: "業種・公式HP",
+          title: "業種と公式ホームページ・SNS URLの入力",
+          shortName: "業種・HP/SNS",
           tag: "STEP 1: 事業概要の特定",
-          desc: "事業の業種を選択し、公式ホームページのURLを入力してください。URLから事業内容や特徴を自動解析し、5つの切り口を生成します。",
+          desc: "事業の業種を選択し、公式ホームページやSNS（Instagram・X・YouTube・note等）のURLを入力してください。URLから事業内容や特徴を自動解析し、5つの切り口を生成します。",
           icon: "🏢"
         },
         {
@@ -1763,6 +1763,7 @@
         answers: {
           industryFamily: "宿泊・観光・温泉旅館",
           companyWebsiteUrl: "",
+          snsUrls: "",
           companyName: "月見の湯 翠水亭",
           business: "静かな自然に囲まれた山あいに佇む、全室ペット同伴対応の客室と、100%源泉かけ流し天然温泉、地元の旬の素材を活かした個室会席料理を提供する小さな温泉宿。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["宿泊・観光・温泉旅館"])),
@@ -1928,21 +1929,34 @@
               <p class="question-desc">${escapeHtml(currentStage.desc)}</p>
             </div>
 
-            <!-- 公式HP自動解析ボックス -->
+            <!-- 公式HP・SNS自動解析ボックス -->
             <div class="url-fetcher-box">
               <div class="url-fetcher-header">
                 <div class="url-fetcher-title">
                   <span>🌐</span>
-                  <span>公式ホームページから事業内容と5つの切り口を自動生成</span>
+                  <span>公式ホームページ・SNSから事業内容と5つの切り口を自動生成</span>
                 </div>
-                <span style="font-size:0.75rem; color:var(--teal-dark); font-weight:700;">URLを入れるだけで自動解析！</span>
+                <span style="font-size:0.75rem; color:var(--teal-dark); font-weight:700;">HPのみ・SNSのみ・両方まとめて解析OK！</span>
               </div>
-              <div class="url-input-row">
-                <input type="url" id="websiteUrlInput" class="form-input" placeholder="https://example.com （公式ホームページURL）" value="${escapeHtml(state.answers.companyWebsiteUrl)}" />
-                <button type="button" id="fetchUrlBtn" class="url-fetch-btn">
-                  <span>⚡</span>
-                  <span id="fetchBtnLabel">自動解析して反映</span>
-                </button>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                  <label for="websiteUrlInput" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-soft); margin-bottom:4px;">
+                    🏠 公式ホームページURL（任意）
+                  </label>
+                  <input type="url" id="websiteUrlInput" class="form-input" style="width:100%;" placeholder="https://example.com （公式ホームページURL）" value="${escapeHtml(state.answers.companyWebsiteUrl || '')}" />
+                </div>
+                <div>
+                  <label for="snsUrlsInput" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-soft); margin-bottom:4px;">
+                    📱 公式SNS URL（任意・Instagram / X / Facebook / YouTube / TikTok / note等・改行で複数入力可）
+                  </label>
+                  <textarea id="snsUrlsInput" class="form-textarea" style="min-height:58px; font-size:0.84rem;" placeholder="例：&#10;https://www.instagram.com/your_account/&#10;https://x.com/your_account">${escapeHtml(state.answers.snsUrls || '')}</textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end;">
+                  <button type="button" id="fetchUrlBtn" class="url-fetch-btn" style="padding:10px 20px;">
+                    <span>⚡</span>
+                    <span id="fetchBtnLabel">HP・SNSを自動解析して反映</span>
+                  </button>
+                </div>
               </div>
               <div id="urlStatusMsg" class="url-status-msg"></div>
             </div>
@@ -2548,7 +2562,18 @@
           const indSelect = document.getElementById("industrySelect");
           const compInput = document.getElementById("companyNameInput");
           const bizInput = document.getElementById("businessInput");
+          const webInput = document.getElementById("websiteUrlInput");
+          const snsInput = document.getElementById("snsUrlsInput");
           const fetchBtn = document.getElementById("fetchUrlBtn");
+
+          if (webInput) webInput.addEventListener("input", (e) => {
+            state.answers.companyWebsiteUrl = e.target.value;
+            saveState();
+          });
+          if (snsInput) snsInput.addEventListener("input", (e) => {
+            state.answers.snsUrls = e.target.value;
+            saveState();
+          });
 
           if (indSelect) indSelect.addEventListener("change", (e) => {
             state.answers.industryFamily = e.target.value;
@@ -2701,98 +2726,175 @@
       }
 
       // ==========================================
-      // URL自動解析機能
+      // URL自動解析機能（公式ホームページ＋SNS URL対応）
       // ==========================================
+      function detectSourceLabel(urlStr, isMainSite) {
+        const lower = (urlStr || "").toLowerCase();
+        if (lower.includes("instagram.com")) return "Instagram";
+        if (lower.includes("x.com") || lower.includes("twitter.com")) return "X(Twitter)";
+        if (lower.includes("facebook.com") || lower.includes("fb.com")) return "Facebook";
+        if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "YouTube";
+        if (lower.includes("tiktok.com")) return "TikTok";
+        if (lower.includes("note.com")) return "note";
+        if (lower.includes("line.me") || lower.includes("lin.ee")) return "LINE公式";
+        if (lower.includes("threads.net")) return "Threads";
+        if (lower.includes("ameblo.jp")) return "アメブロ";
+        return isMainSite ? "公式HP" : "SNS/外部ページ";
+      }
+
+      function normalizeInputUrl(raw) {
+        const trimmed = (raw || "").trim();
+        if (!trimmed) return "";
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+        return "https://" + trimmed;
+      }
+
+      async function fetchSingleUrlData(targetUrl) {
+        // 1. Netlify Functions 試行
+        if (window.location.protocol.startsWith("http")) {
+          try {
+            const controller = new AbortController();
+            const tid = setTimeout(() => controller.abort(), 7500);
+            const res = await fetch(`/.netlify/functions/import-website?url=${encodeURIComponent(targetUrl)}`, {
+              signal: controller.signal
+            });
+            clearTimeout(tid);
+            if (res.ok) {
+              const payload = await res.json();
+              if (payload && payload.page && payload.page.businessDraft) {
+                return payload.page;
+              }
+            }
+          } catch (_) {}
+        }
+
+        // 2. Jina Reader API フォールバック
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 9000);
+          const jinaRes = await fetch(`https://r.jina.ai/${targetUrl}`, {
+            signal: controller.signal,
+            headers: { Accept: "application/json" }
+          });
+          clearTimeout(tid);
+          if (jinaRes.ok) {
+            const jinaData = await jinaRes.json().catch(() => null);
+            if (jinaData && jinaData.data) {
+              const title = jinaData.data.title || "";
+              const content = (jinaData.data.content || "").replace(/\s+/g, " ").trim();
+              // SNSログイン画面などのノイズのみの場合は無効扱い
+              const looksLikeLoginWall = content.length < 25 || (
+                /log in|sign in|ログインして|アカウントを作成/i.test(content.substring(0, 140)) &&
+                !/温泉|旅館|ホテル|料理|サロン|会社|事業|サービス|店舗|カフェ|予約/i.test(content.substring(0, 300))
+              );
+              if (!looksLikeLoginWall && content) {
+                return {
+                  title: title,
+                  businessDraft: content.substring(0, 360)
+                };
+              }
+            }
+          }
+        } catch (_) {}
+
+        return null;
+      }
+
       async function executeUrlFetch() {
         const urlInput = document.getElementById("websiteUrlInput");
+        const snsInput = document.getElementById("snsUrlsInput");
         const statusMsg = document.getElementById("urlStatusMsg");
         const fetchBtn = document.getElementById("fetchUrlBtn");
         const btnLabel = document.getElementById("fetchBtnLabel");
 
-        if (!urlInput || !statusMsg) return;
+        if (!statusMsg) return;
 
-        let rawUrl = urlInput.value.trim();
-        if (!rawUrl) {
+        const rawWebUrl = urlInput ? urlInput.value.trim() : "";
+        const rawSnsText = snsInput ? snsInput.value.trim() : "";
+
+        const targets = [];
+        if (rawWebUrl) {
+          const normalizedWeb = normalizeInputUrl(rawWebUrl);
+          if (urlInput) urlInput.value = normalizedWeb;
+          state.answers.companyWebsiteUrl = normalizedWeb;
+          targets.push({ url: normalizedWeb, isMain: true, label: detectSourceLabel(normalizedWeb, true) });
+        } else {
+          state.answers.companyWebsiteUrl = "";
+        }
+
+        state.answers.snsUrls = rawSnsText;
+        if (rawSnsText) {
+          const snsList = rawSnsText
+            .split(/[\n,\s、]+/)
+            .map(s => s.trim())
+            .filter(Boolean)
+            .slice(0, 4);
+          snsList.forEach(s => {
+            const normalizedSns = normalizeInputUrl(s);
+            if (!targets.some(t => t.url === normalizedSns)) {
+              targets.push({ url: normalizedSns, isMain: false, label: detectSourceLabel(normalizedSns, false) });
+            }
+          });
+        }
+
+        if (targets.length === 0) {
           statusMsg.className = "url-status-msg error";
-          statusMsg.textContent = "ホームページのURLを入力してください（例：https://example.com）";
+          statusMsg.textContent = "公式ホームページまたはSNSのURLを1つ以上入力してください（例：https://example.com や https://www.instagram.com/...）";
           return;
         }
 
-        if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {
-          rawUrl = "https://" + rawUrl;
-          urlInput.value = rawUrl;
-        }
-
-        state.answers.companyWebsiteUrl = rawUrl;
         saveState();
 
         fetchBtn.disabled = true;
         btnLabel.textContent = "解析中…";
         statusMsg.className = "url-status-msg info";
-        statusMsg.textContent = "ホームページにアクセスして事業内容を解析し、5つの切り口を生成しています…";
+        const targetNames = targets.map(t => t.label).join("・");
+        statusMsg.textContent = `${targetNames}にアクセスして事業内容を解析し、5つの切り口を生成しています…`;
 
         try {
-          let extractedData = null;
+          const results = await Promise.all(
+            targets.map(async (t) => {
+              const data = await fetchSingleUrlData(t.url);
+              return { ...t, data };
+            })
+          );
 
-          // 1. Netlify Functions 試行
-          if (window.location.protocol.startsWith("http")) {
-            try {
-              const controller = new AbortController();
-              const tid = setTimeout(() => controller.abort(), 7500);
-              const res = await fetch(`/.netlify/functions/import-website?url=${encodeURIComponent(rawUrl)}`, {
-                signal: controller.signal
-              });
-              clearTimeout(tid);
-              if (res.ok) {
-                const payload = await res.json();
-                if (payload && payload.page && payload.page.businessDraft) {
-                  extractedData = payload.page;
-                }
-              }
-            } catch (_) {}
-          }
+          const succeeded = results.filter(r => r.data && (r.data.businessDraft || r.data.title));
+          const failed = results.filter(r => !r.data || (!r.data.businessDraft && !r.data.title));
 
-          // 2. Jina Reader API フォールバック
-          if (!extractedData) {
-            const controller = new AbortController();
-            const tid = setTimeout(() => controller.abort(), 9000);
-            const jinaRes = await fetch(`https://r.jina.ai/${rawUrl}`, {
-              signal: controller.signal,
-              headers: { Accept: "application/json" }
-            });
-            clearTimeout(tid);
-            if (jinaRes.ok) {
-              const jinaData = await jinaRes.json().catch(() => null);
-              if (jinaData && jinaData.data) {
-                const title = jinaData.data.title || "";
-                const content = jinaData.data.content || "";
-                const cleanContent = content.replace(/\n+/g, " ").substring(0, 320);
-                extractedData = {
-                  title: title,
-                  businessDraft: cleanContent
-                };
-              }
-            }
-          }
-
-          if (extractedData) {
-            if (extractedData.title) {
-              const cleanTitle = extractedData.title.split(/[-|_|｜|【|[]/)[0].trim();
-              if (cleanTitle) {
+          if (succeeded.length > 0) {
+            // 会社名・屋号は公式HPを優先、なければ最初に取得できたソースから抽出
+            const primary = succeeded.find(r => r.isMain) || succeeded[0];
+            if (primary.data.title) {
+              const cleanTitle = primary.data.title
+                .replace(/\(@[^)]+\)/g, "")
+                .replace(/\s*[•·|｜\-–—]\s*(Instagram|X|Twitter|Facebook|YouTube|TikTok|note).*$/i, "")
+                .split(/[-|_|｜|【|[]/)[0]
+                .trim();
+              if (cleanTitle && cleanTitle.length <= 40) {
                 state.answers.companyName = cleanTitle;
                 const compInput = document.getElementById("companyNameInput");
                 if (compInput) compInput.value = cleanTitle;
               }
             }
 
-            if (extractedData.businessDraft) {
-              state.answers.business = extractedData.businessDraft;
+            // 取得できた複数ソースの情報を統合して事業概要に反映
+            const combinedDraft = succeeded
+              .map(r => (succeeded.length > 1 ? `【${r.label}】` : "") + (r.data.businessDraft || "").trim())
+              .filter(Boolean)
+              .join("\n")
+              .substring(0, 700);
+
+            if (combinedDraft) {
+              state.answers.business = combinedDraft;
               const bizInput = document.getElementById("businessInput");
-              if (bizInput) bizInput.value = extractedData.businessDraft;
+              if (bizInput) bizInput.value = combinedDraft;
             }
 
-            // 業種自動判定
-            const currentExtractedFullText = (extractedData.title || "") + " " + (extractedData.businessDraft || "");
+            // 業種自動判定（全ソースのタイトル＋本文を合算して判定）
+            const currentExtractedFullText = succeeded
+              .map(r => (r.data.title || "") + " " + (r.data.businessDraft || ""))
+              .join(" ");
             const fullTxt = currentExtractedFullText;
             if (fullTxt.includes("温泉") || fullTxt.includes("旅館") || fullTxt.includes("ホテル")) {
               state.answers.industryFamily = "宿泊・観光・温泉旅館";
@@ -2807,9 +2909,8 @@
             const indSelect = document.getElementById("industrySelect");
             if (indSelect) indSelect.value = state.answers.industryFamily;
 
-            // ★実際のサイト情報（テキスト・タイトル）から、実在する強みだけを動的に抽出して5つの切り口を生成！
-            // （架空のプロポーズ専用プラン等は絶対に出さない）
-            const dynamicSlots = generateDynamicSlotsFromText(currentExtractedFullText, extractedData.title, state.answers.industryFamily);
+            // ★実際のサイト・SNS情報から、実在する強みだけを動的に抽出して5つの切り口を生成！
+            const dynamicSlots = generateDynamicSlotsFromText(currentExtractedFullText, primary.data.title, state.answers.industryFamily);
             if (dynamicSlots && dynamicSlots.length === 5) {
               state.answers.slots = dynamicSlots;
             } else if (DEFAULT_SLOTS_DATABASE[state.answers.industryFamily]) {
@@ -2819,18 +2920,27 @@
             saveState();
             renderStrategyBoard();
 
+            const okLabels = succeeded.map(r => r.label).join("・");
+            const failNote = failed.length > 0
+              ? `<br><span style="font-size:0.74rem; color:#0f766e;">※ ${failed.map(r => r.label).join("・")} はログイン制限等により自動取得できなかったため、プロフィール文等があれば下の欄に追記できます。</span>`
+              : "";
+
             statusMsg.className = "url-status-msg success";
-            statusMsg.innerHTML = "✅ ホームページの解析が完了しました！事業概要と5つの切り口を生成しました。";
-            showToast("🌐 ホームページ情報を反映し、5つの切り口を生成しました！");
+            statusMsg.innerHTML = `✅ ${okLabels}の解析が完了しました！事業概要と5つの切り口を生成しました。${failNote}`;
+            showToast(`🌐 ${okLabels}の情報を反映し、5つの切り口を生成しました！`);
           } else {
-            throw new Error("十分なテキスト情報を取得できませんでした。");
+            const hasSnsOnly = targets.every(t => !t.isMain || t.label !== "公式HP");
+            statusMsg.className = "url-status-msg error";
+            statusMsg.textContent = hasSnsOnly
+              ? "SNS側のログイン制限等により自動取得できませんでした。SNSのプロフィール文や特徴を下の「商品・サービス・事業の特徴」欄に貼り付けてご利用ください。"
+              : "自動解析が一時的に利用できませんでした。下の欄に直接ご記入いただけます。";
           }
         } catch (err) {
           statusMsg.className = "url-status-msg error";
           statusMsg.textContent = "自動解析が一時的に利用できませんでした。下の欄に直接ご記入いただけます。";
         } finally {
           fetchBtn.disabled = false;
-          btnLabel.textContent = "自動解析して反映";
+          btnLabel.textContent = "HP・SNSを自動解析して反映";
         }
       }
 
@@ -3442,7 +3552,7 @@
         const cName = state.answers.companyName || "当社";
 
         let md = `# ビコーズ・マトリクス（${cName}・5つの切り口一覧表）\n\n`;
-        md += `業種: ${ind} | 公式URL: ${state.answers.companyWebsiteUrl || "未登録"}\n\n`;
+        md += `業種: ${ind} | 公式URL: ${state.answers.companyWebsiteUrl || "未登録"}${state.answers.snsUrls ? ` | 公式SNS: ${state.answers.snsUrls.replace(/\n+/g, ", ")}` : ""}\n\n`;
         md += `| 優先順位 | 切り口テーマ | ① 誰に（理想顧客） | 顧客の洞察（悩み・望み） | ② 約束する成果 | ③ 信頼のビコーズ（根拠） | マーケティング用途 |\n`;
         md += `|---|---|---|---|---|---|---|\n`;
 
@@ -3507,7 +3617,7 @@
         let brief = `# 戦略ブリーフ：選ばれる理由（5つの切り口マトリクス）
 企業名: ${cName}
 業種: ${ind}
-公式URL: ${state.answers.companyWebsiteUrl || "未登録"}
+公式URL: ${state.answers.companyWebsiteUrl || "未登録"}${state.answers.snsUrls ? `\n公式SNS: ${state.answers.snsUrls.replace(/\n+/g, ", ")}` : ""}
 
 ## 1. メイン看板宣言（第1優先フラッグシップ）
 【${ind}】の${cName}は、${p1.target}に、${p1.outcome}を提供します。なぜなら、${p1.evidence}だからです。
@@ -3542,6 +3652,7 @@
         state.answers = {
           industryFamily: "宿泊・観光・温泉旅館",
           companyWebsiteUrl: "https://example-ryokan.co.jp",
+          snsUrls: "",
           companyName: "月見の湯 翠水亭",
           business: "静かな自然に囲まれた山あいに佇む、全室ペット同伴対応の客室と、100%源泉かけ流し天然温泉、地元の旬の素材を活かした個室会席料理を提供する小さな温泉宿。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["宿泊・観光・温泉旅館"])),
@@ -3562,6 +3673,7 @@
         state.answers = {
           industryFamily: "BtoB・IT・SaaS・受託開発",
           companyWebsiteUrl: "https://growth-workflow.sample.jp",
+          snsUrls: "",
           companyName: "株式会社グロースワークス",
           business: "中小企業のバックオフィス業務・受発注管理を自動化し、専任コンサルタントが定着まで伴走するクラウド業務DX支援サービス。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["BtoB・IT・SaaS・受託開発"])),
@@ -3585,6 +3697,7 @@
         state.answers = {
           industryFamily: "宿泊・観光・温泉旅館",
           companyWebsiteUrl: "",
+          snsUrls: "",
           companyName: "月見の湯 翠水亭",
           business: "静かな自然に囲まれた山あいに佇む、全室ペット同伴対応の客室と、100%源泉かけ流し天然温泉、地元の旬の素材を活かした個室会席料理を提供する小さな温泉宿。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["宿泊・観光・温泉旅館"])),
