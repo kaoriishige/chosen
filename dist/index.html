@@ -1491,8 +1491,123 @@
           });
         }
 
-        // --- 汎用フォールバック ---
+        // --- 飲食・カフェ・レストラン向け ---
+        else if (industry.includes("飲食") || full.includes("カフェ") || full.includes("レストラン") || full.includes("ランチ") || full.includes("居酒屋") || full.includes("パン") || full.includes("コーヒー")) {
+          detected.push(
+            {
+              title: "素材と手作りにこだわる本物の味軸",
+              marketingRole: "公式サイトTOP・看板メニュー訴求",
+              friction: "チェーン店の画一的な味や添加物まみれの食事に飽きており、本当に美味しく体に優しい料理を食べたい。",
+              desired: "厳選した旬の食材を丁寧に仕込んだ出来立ての料理を味わい、心もお腹も満たされたい。",
+              target: "量や安さよりも、素材の良さと手作りの美味しさを重視する食通・大人世代のお客様",
+              outcome: "一口食べた瞬間に違いがわかる豊かな味わいと、食後の心地よい満足感を手に入れられる。",
+              evidence: "仕入れから仕込みまで妥協せず、厳選した食材を使って店内で一つひとつ丁寧に手作りしているから。"
+            },
+            {
+              title: "居心地抜群・ゆったり寛げる空間軸",
+              marketingRole: "カフェ利用・女子会・一人利用向けLP",
+              friction: "騒がしい店内や時間制限のあるお店では落ち着かず、せっかくの食事や休憩時間を心から楽しめない。",
+              desired: "時間を忘れてゆったり会話や読書を楽しめる、居心地の良いお気に入りの空間で過ごしたい。",
+              target: "騒がしいチェーン店を避け、落ち着いた空間で大切な人や一人時間をゆっくり楽しみたい方",
+              outcome: "周囲を気にせず自分のペースでくつろぎながら、日常の疲れがほどける贅沢なひとときを過ごせる。",
+              evidence: "席間隔や照明・BGMまで細部にこだわり、長く居たくなる心地よい空間づくりを徹底しているから。"
+            },
+            {
+              title: "気取らず通える地域密着・常連安心軸",
+              marketingRole: "Googleマップ・リピーター向けLINE配信",
+              friction: "初めてのお店は入りづらく、接客が冷たかったり常連ばかりで疎外感を感じないか不安。",
+              desired: "初訪問でも温かく迎えてくれて、気づけば何度も通いたくなる行きつけのお店を見つけたい。",
+              target: "近隣や通勤圏で、気軽に立ち寄れて温かく迎えてくれる「行きつけの一軒」を探している方",
+              outcome: "初めてでも緊張せずリラックスして食事を楽しめ、通うほどに心地よくなる自分の居場所ができる。",
+              evidence: "お客様一人ひとりの顔と好みを覚えるアットホームな接客と、温かな雰囲気づくりを大切にしているから。"
+            }
+          );
+        }
+
+        // --- 美容・健康・サロン・治療院向け ---
+        else if (industry.includes("美容") || industry.includes("サロン") || industry.includes("治療院") || full.includes("整体") || full.includes("エステ") || full.includes("クリニック") || full.includes("美容室")) {
+          detected.push(
+            {
+              title: "根本原因にアプローチする確実な改善軸",
+              marketingRole: "公式サイトTOP・初回体験LP・検索広告",
+              friction: "あちこちのサロンや治療院に通ってもその場しのぎですぐ元に戻ってしまい、時間とお金を無駄にしてきた。",
+              desired: "自分の体の状態や悩みを正確に見極めてもらい、根本からスッキリ改善・変化を実感したい。",
+              target: "その場しのぎの施術に疲れ、本気で悩みや不調を根本改善したいと考えている方",
+              outcome: "長年の悩みや不調の原因が明確になり、施術を重ねるごとに確かな変化と軽やかな毎日を取り戻せる。",
+              evidence: "丁寧なカウンセリングと専門的な見立てに基づき、一人ひとりの状態に合わせたオーダーメイド施術を行っているから。"
+            },
+            {
+              title: "完全予約・人目を気にしない安心空間軸",
+              marketingRole: "プライベート重視・初めての方専用ページ",
+              friction: "他のお客さんの視線や会話が気になる騒がしいサロンでは、デリケートな悩みを相談しづらい。",
+              desired: "周りを気にせず落ち着いた空間で、自分の悩みや希望をじっくり相談しながら施術を受けたい。",
+              target: "大型店の慌ただしさが苦手で、静かな空間で丁寧に向き合ってほしい大人世代の方",
+              outcome: "最初から最後まで人目を気にせずリラックスでき、心身ともに深く癒やされる特別な時間を過ごせる。",
+              evidence: "一人ひとりに十分な時間を確保した丁寧な対応と、落ち着いて過ごせるプライベート感のある空間を整えているから。"
+            },
+            {
+              title: "無理な勧誘ゼロ・明朗会計の信頼軸",
+              marketingRole: "AI検索FAQ・口コミ・初めてガイド",
+              friction: "高額なコース契約や物販をしつこく勧められないか不安で、なかなか一歩を踏み出せない。",
+              desired: "料金や通い方を事前にわかりやすく説明してもらい、自分のペースで安心して通い続けたい。",
+              target: "強引な営業やしつこい勧誘を避け、納得感を持って安心して通えるお店を探している方",
+              outcome: "料金や提案への不安が一切なく、毎回気持ちよく安心してメンテナンスを任せられる。",
+              evidence: "事前の明確な料金案内と、お客様の意向を最優先して無理な勧誘を一切行わない方針を徹底しているから。"
+            }
+          );
+        }
+
+        // --- 教育・スクール・コンサルティング向け ---
+        else if (industry.includes("教育") || industry.includes("スクール") || industry.includes("コンサル") || full.includes("塾") || full.includes("教室") || full.includes("講座")) {
+          detected.push(
+            {
+              title: "挫折させない個別伴走・成果達成軸",
+              marketingRole: "公式サイトTOP・無料相談/体験LP",
+              friction: "教材を買ったり講座を受けても、わからない箇所で手が止まり、結局続かず挫折してしまう不安。",
+              desired: "自分のペースと理解度に合わせて伴走してもらい、確実に身につけて目標を達成したい。",
+              target: "独学や一斉授業では続かず、疑問をすぐ解消しながら確実に成果を出したい学習者・受講生",
+              outcome: "つまずきを放置せず着実にステップアップでき、目標としていたスキルや成果を確実に手にできる。",
+              evidence: "一人ひとりの現状と目標に合わせてカリキュラムを調整し、実践まで丁寧に伴走サポートしているから。"
+            },
+            {
+              title: "実践直結・明日から使える現場ノウハウ軸",
+              marketingRole: "専門テーマ別LP・検索広告",
+              friction: "机上の空論や一般論ばかりで、実際の現場や本番でどう活かせばいいかわからない。",
+              desired: "豊富な実例と具体的な手順を学び、学んだその日からすぐに実践して手応えを得たい。",
+              target: "抽象的な理論よりも、現場でそのまま使える再現性の高いノウハウを求める実践志向の方",
+              outcome: "迷わず行動に移せる具体的な手順が身につき、短期間で目に見える変化と自信を得られる。",
+              evidence: "実際の現場経験と指導実績から体系化した、再現性の高い実践メソッドを提供しているから。"
+            }
+          );
+        }
+
+        // --- 小売・EC・建設・不動産・製造業向け ---
+        else if (industry.includes("小売") || industry.includes("EC") || industry.includes("建設") || industry.includes("不動産") || industry.includes("製造")) {
+          detected.push(
+            {
+              title: "失敗しないプロ目線の品質・提案軸",
+              marketingRole: "公式サイトTOP・主力商品/施工事例",
+              friction: "選択肢が多すぎてどれを選べばいいかわからず、買ってから・頼んでから後悔したくない。",
+              desired: "プロならではの確かな目利きと誠実な提案で、長く満足して使い続けられる本物を選びたい。",
+              target: "安物買いで失敗したくなく、確かな品質と納得できる丁寧な提案を求める本物志向のお客様",
+              outcome: "迷いや後悔が一切なく、「ここに任せて本当によかった」と長く愛着を持てる確かな品質を手に入れられる。",
+              evidence: "専門知識と豊富な実績に基づき、メリットだけでなく注意点まで誠実に説明した上で最適な提案を行っているから。"
+            },
+            {
+              title: "購入後・施工後も安心のアフターフォロー軸",
+              marketingRole: "安心保証ページ・口コミ・リピーター向け",
+              friction: "売ったら終わり・作ったら終わりで、後から困ったときに相談できなくなるのが一番怖い。",
+              desired: "導入後や購入後も気軽に相談でき、末長くサポートしてくれる信頼できるパートナーを持ちたい。",
+              target: "長期的な安心感を重視し、納品・購入後のフォロー体制まで含めて依頼先を選びたい方",
+              outcome: "万が一のトラブルや疑問もすぐ解決できるため、購入後・導入後もずっと安心感が続く。",
+              evidence: "お引き渡し後の定期フォローや迅速な相談窓口を整え、長期的な信頼関係を何より大切にしているから。"
+            }
+          );
+        }
+
+        // --- 汎用フォールバック（必ず5個まで埋まるよう5パターン用意） ---
         if (detected.length < 5) {
+          const cLabel = (title || "").trim() || "当社・当店";
           const generic = [
             {
               title: "安心と信頼の基本提供軸",
@@ -1501,7 +1616,7 @@
               desired: "事前の丁寧な説明と確かな品質で、後悔のない確実な満足を手に入れたい。",
               target: "安さだけで選んで失敗したくない、確かな品質と誠実な対応を重視する本物志向のお客様",
               outcome: "事前の不安が完全に解消され、期待以上の丁寧な対応と確実な成果を実感できる。",
-              evidence: "創業以来積み上げた実績と、お客様一人ひとりに向き合う誠実な対応を徹底しているから。"
+              evidence: `${cLabel}が積み上げてきた実績と、お客様一人ひとりに向き合う誠実な対応を徹底しているから。`
             },
             {
               title: "個別最適・柔軟対応軸",
@@ -1510,16 +1625,34 @@
               desired: "こちらの要望や事情に親身に寄り添い、柔軟に融通を利かせてほしい。",
               target: "画一的なサービスでは満足できず、自分の事情に合わせたきめ細かな対応を求める方",
               outcome: "細かな要望までストレスなくスムーズに叶えられ、深い安心感を得られる。",
-              evidence: "お客様のご要望をじっくり伺った上で、最適なプランを個別にご提案するから。"
+              evidence: "お客様のご要望をじっくり伺った上で、最適なプランや方法を個別にご提案しているから。"
             },
             {
-              title: "ゆったり休息・リフレッシュ軸",
-              marketingRole: "オフピーク・平日プラン・静養向け",
-              friction: "忙しい日々に追われて心身が疲弊し、落ち着いてリセットできる場所がない。",
-              desired: "余計な刺激のない静かな環境で、自分のペースでゆったりと休息を取りたい。",
-              target: "日常の喧騒から離れ、静かな空間でゆっくりと英気を養いたい方",
-              outcome: "心身の緊張が自然とほぐれ、翌朝すっきりと軽やかな気分を取り戻せる。",
-              evidence: "落ち着いて過ごせる快適な空間づくりと、心地よい距離感のおもてなしを心掛けているから。"
+              title: "初めてでも迷わない丁寧サポート軸",
+              marketingRole: "初めての方ガイド・AI検索FAQ",
+              friction: "初めて利用するため勝手がわからず、専門用語や複雑な手続きで戸惑わないか不安。",
+              desired: "わかりやすい案内と親切なサポートで、最初から最後までストレスなく利用したい。",
+              target: "初めて利用することに不安を感じており、親切でわかりやすい案内を求める方",
+              outcome: "疑問や不安をその場で解消しながら、スムーズかつ安心して本来の目的を達成できる。",
+              evidence: "初めてのお客様目線での丁寧な説明と、気軽に質問できる親身なサポート体制を整えているから。"
+            },
+            {
+              title: "リピーター・口コミ実証の納得軸",
+              marketingRole: "お客様の声・導入事例・SNS展開",
+              friction: "広告やホームページの良いことばかり書かれた言葉だけでは、本当に良いのか判断できない。",
+              desired: "実際に利用した人のリアルな評価やリピート実績を見て、納得して選びたい。",
+              target: "事前の情報収集をしっかり行い、実績や評判の裏づけをもとに安心して選びたい方",
+              outcome: "事前の期待を裏切らない確かな満足を得られ、周囲にも自信を持って勧められる体験ができる。",
+              evidence: "実際に利用されたお客様からの高い評価と、繰り返し選ばれ続けている確かな実績があるから。"
+            },
+            {
+              title: "長期的な価値・心地よい継続利用軸",
+              marketingRole: "継続プラン・リピーター向け施策",
+              friction: "一度きりではなく長く付き合える信頼先を探しているが、どこも対応が事務的で続かない。",
+              desired: "自分のことを理解してくれて、長く心地よく付き合える頼れる存在を見つけたい。",
+              target: "一度きりの取引ではなく、長期的に安心して任せられるパートナーを探している方",
+              outcome: "利用を重ねるほどに理解が深まり、手間やストレスなく安定した満足と成果を得続けられる。",
+              evidence: "お客様との長期的な信頼関係を重視し、継続的なフォローと品質維持を徹底しているから。"
             }
           ];
 
@@ -1760,6 +1893,8 @@
         currentStep: 0,
         selectedSlotIndex: 0, // 現在右側プレビューや個別編集にフォーカスしているスロット（0〜4）
         editingSlotIndex: null, // カード内インライン編集が開いているスロット（nullなら全て閉じた状態）
+        step1Signature: "", // 最後に5つの切り口を生成した時のステップ1入力署名
+        isGeneratingSlots: false, // AIで5つの切り口を生成中かどうか
         answers: {
           industryFamily: "宿泊・観光・温泉旅館",
           companyWebsiteUrl: "",
@@ -1821,6 +1956,7 @@
           }
           state.answers.slots = sanitizeSlots(state.answers.slots);
           state.editingSlotIndex = null;
+          state.isGeneratingSlots = false;
         } catch (e) {
           console.warn("Storage load error:", e);
         }
@@ -2039,6 +2175,12 @@
             </div>
 
             <!-- ★実践マーケティング活用ガイド（これをどう使うのかの完全解説） -->
+            ${state.isGeneratingSlots ? `
+              <div style="background:#eef2ff; border:1.5px solid #818cf8; color:#3730a3; border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:0.86rem; font-weight:700; display:flex; align-items:center; gap:10px;">
+                <span>🤖</span>
+                <span>ステップ1の入力内容（「${escapeHtml(state.answers.companyName || state.answers.industryFamily)}」）に合わせて、AIが5つの切り口をオーダーメイド生成しています…（数秒で自動更新されます）</span>
+              </div>
+            ` : ''}
             <div style="background:linear-gradient(135deg, #f0fdfa, #f8fafc); border:1.5px solid #99f6e4; border-radius:12px; padding:18px; margin-bottom:18px;">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                 <h3 style="margin:0; font-size:1.02rem; font-weight:800; color:var(--teal-dark); display:flex; align-items:center; gap:8px;">
@@ -2599,6 +2741,7 @@
 
           if (addrInput) addrInput.addEventListener("input", (e) => {
             state.answers.companyAddress = e.target.value;
+            state.step1Signature = "";
             saveState();
           });
           if (webInput) webInput.addEventListener("input", (e) => {
@@ -2613,20 +2756,29 @@
 
           if (indSelect) indSelect.addEventListener("change", (e) => {
             state.answers.industryFamily = e.target.value;
-            // 業種が変わったら対応するデフォルト5切り口を反映
-            if (DEFAULT_SLOTS_DATABASE[e.target.value]) {
-              state.answers.slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE[e.target.value]));
+            // 業種が変わったら即座にその業種向けの5つの切り口へ切り替え（AI再生成はステップ2遷移時にも自動実行）
+            const fullText = `${state.answers.companyName || ""} ${state.answers.business || ""}`;
+            const nextSlots = DEFAULT_SLOTS_DATABASE[e.target.value]
+              ? JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE[e.target.value]))
+              : generateDynamicSlotsFromText(fullText, state.answers.companyName, e.target.value);
+            if (nextSlots && nextSlots.length === 5) {
+              state.answers.slots = nextSlots;
+              state.selectedSlotIndex = 0;
             }
+            // ステップ1変更済みマーク（ステップ2へ移動した際に最新内容でAI生成させる）
+            state.step1Signature = "";
             saveState();
             renderStrategyBoard();
           });
           if (compInput) compInput.addEventListener("input", (e) => {
             state.answers.companyName = e.target.value;
+            state.step1Signature = "";
             saveState();
             renderStrategyBoard();
           });
           if (bizInput) bizInput.addEventListener("input", (e) => {
             state.answers.business = e.target.value;
+            state.step1Signature = "";
             saveState();
             renderStrategyBoard();
           });
@@ -2845,15 +2997,8 @@
           // 4. 調査ソースを保存
           state.answers.researchSources = Array.isArray(data.sources) ? data.sources : [];
 
-          // 5. 収集した実データから5つの切り口を自動生成
-          const fullTextForSlots = `${companyName} ${address} ${data.businessSummary} ${data.rawCombinedText || ""}`;
-          const dynamicSlots = generateDynamicSlotsFromText(fullTextForSlots, companyName, state.answers.industryFamily);
-          if (dynamicSlots && dynamicSlots.length === 5) {
-            state.answers.slots = dynamicSlots;
-          }
-
-          saveState();
-          renderStrategyBoard();
+          // 5. 収集した実データから5つの切り口を自動生成（即時＋AIオーダーメイド）
+          syncSlotsWithStep1(true, `${companyName} ${address} ${data.businessSummary} ${data.rawCombinedText || ""}`);
 
           const sourcesHtml = (data.sources || []).slice(0, 4).map(s =>
             `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="color:#0f766e; text-decoration:underline; margin-right:8px;">${escapeHtml((s.title || s.url).substring(0, 28))}</a>`
@@ -3057,16 +3202,8 @@
             const indSelect = document.getElementById("industrySelect");
             if (indSelect) indSelect.value = state.answers.industryFamily;
 
-            // ★実際のサイト・SNS情報から、実在する強みだけを動的に抽出して5つの切り口を生成！
-            const dynamicSlots = generateDynamicSlotsFromText(currentExtractedFullText, primary.data.title, state.answers.industryFamily);
-            if (dynamicSlots && dynamicSlots.length === 5) {
-              state.answers.slots = dynamicSlots;
-            } else if (DEFAULT_SLOTS_DATABASE[state.answers.industryFamily]) {
-              state.answers.slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE[state.answers.industryFamily]));
-            }
-
-            saveState();
-            renderStrategyBoard();
+            // ★実際のサイト・SNS情報から、実在する強みだけを動的に抽出して5つの切り口を生成！（即時＋AIオーダーメイド）
+            syncSlotsWithStep1(true, currentExtractedFullText);
 
             const okLabels = succeeded.map(r => r.label).join("・");
             const failNote = failed.length > 0
@@ -3149,16 +3286,155 @@
       }
 
       // ==========================================
+      // ステップ1の入力変更をステップ2（5つの切り口）へ自動同期・AI生成するエンジン
+      // ==========================================
+      function getStep1Signature() {
+        return [
+          state.answers.industryFamily || "",
+          (state.answers.companyName || "").trim(),
+          (state.answers.companyAddress || "").trim(),
+          (state.answers.business || "").trim()
+        ].join("||");
+      }
+
+      let latestSlotsRequestId = 0;
+
+      async function syncSlotsWithStep1(useAi = true, extraContextText = "") {
+        const sig = getStep1Signature();
+        const reqId = ++latestSlotsRequestId;
+        const fullText = extraContextText || `${state.answers.companyName || ""} ${state.answers.companyAddress || ""} ${state.answers.business || ""}`;
+
+        // 1. まず0秒でローカルの動的生成を即時反映（業種・内容が変わった瞬間に必ず切り替わる）
+        const instantSlots = generateDynamicSlotsFromText(fullText, state.answers.companyName, state.answers.industryFamily);
+        if (instantSlots && instantSlots.length === 5) {
+          state.answers.slots = instantSlots;
+          state.selectedSlotIndex = 0;
+          state.editingSlotIndex = null;
+        }
+        state.step1Signature = sig;
+        state.isGeneratingSlots = Boolean(useAi);
+        saveState();
+        if (state.currentStep === 1) renderQuestionPanel();
+        renderStrategyBoard();
+
+        if (!useAi) return;
+
+        // 2. 本物のAI（LLM）でステップ1の入力内容に100%合わせた5つの切り口をオーダーメイド生成
+        try {
+          let aiSlots = null;
+
+          // 2a. Netlify Function (/.netlify/functions/generate-slots) を試行
+          if (window.location.protocol.startsWith("http")) {
+            try {
+              const ctrl = new AbortController();
+              const tid = setTimeout(() => ctrl.abort(), 24000);
+              const res = await fetch("/.netlify/functions/generate-slots", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: ctrl.signal,
+                body: JSON.stringify({
+                  industryFamily: state.answers.industryFamily,
+                  companyName: state.answers.companyName,
+                  companyAddress: state.answers.companyAddress,
+                  business: state.answers.business
+                })
+              });
+              clearTimeout(tid);
+              if (res.ok) {
+                const payload = await res.json();
+                if (payload && Array.isArray(payload.slots) && payload.slots.length === 5) {
+                  aiSlots = payload.slots;
+                }
+              }
+            } catch (_) {}
+          }
+
+          // 2b. ローカル環境等でのフォールバック（直接LLM呼び出し）
+          if (!aiSlots) {
+            const ctrl = new AbortController();
+            const tid = setTimeout(() => ctrl.abort(), 20000);
+            const llmRes = await fetch("https://text.pollinations.ai/openai", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: ctrl.signal,
+              body: JSON.stringify({
+                model: "openai-fast",
+                max_tokens: 3000,
+                reasoning_effort: "low",
+                messages: [
+                  {
+                    role: "system",
+                    content: `あなたは『ビコーズ・フレームワーク』の専門コンサルタントです。入力された事業内容のみを根拠に、顧客の悩みごとに異なる5つの切り口をJSONのみで出力してください。架空の設備・プランは捏造禁止。形式:{"slots":[{"title":"〜軸","friction":"悩み","desired":"望み","target":"理想顧客","outcome":"〜できる。","evidence":"〜から。"}]}（必ず5個）`
+                  },
+                  {
+                    role: "user",
+                    content: `業種:${state.answers.industryFamily}\n企業・店舗名:${state.answers.companyName}\n住所:${state.answers.companyAddress || "未指定"}\n特徴:${state.answers.business}`
+                  }
+                ]
+              })
+            });
+            clearTimeout(tid);
+            if (llmRes.ok) {
+              const llmData = await llmRes.json();
+              let raw = llmData.choices?.[0]?.message?.content || "";
+              raw = raw.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/, "").trim();
+              const parsed = JSON.parse(raw);
+              if (parsed && Array.isArray(parsed.slots) && parsed.slots.length >= 5) {
+                aiSlots = parsed.slots.slice(0, 5).map((s, idx) => ({
+                  id: `slot_${idx + 1}`,
+                  priority: idx + 1,
+                  title: String(s.title || `切り口${idx + 1}`).trim(),
+                  marketingRole: (PRIORITY_MARKETING_ROLES[idx + 1] || {}).role || "専用LP・プロモーション",
+                  friction: String(s.friction || "").trim(),
+                  desired: String(s.desired || "").trim(),
+                  target: String(s.target || "").trim(),
+                  outcome: String(s.outcome || "").trim(),
+                  evidence: String(s.evidence || "").trim()
+                }));
+              }
+            }
+          }
+
+          // 最新のリクエストのみ反映（途中で別の入力に変わっていたら上書きしない）
+          if (reqId === latestSlotsRequestId && aiSlots && aiSlots.length === 5) {
+            state.answers.slots = aiSlots;
+            state.selectedSlotIndex = 0;
+            state.step1Signature = sig;
+            showToast("✨ ステップ1の入力内容に合わせて5つの切り口をAIが自動更新しました！");
+          }
+        } catch (_) {
+          // 失敗しても手順1の即時生成結果がすでに反映されているため問題なし
+        } finally {
+          if (reqId === latestSlotsRequestId) {
+            state.isGeneratingSlots = false;
+            saveState();
+            if (state.currentStep === 1) renderQuestionPanel();
+            renderStrategyBoard();
+          }
+        }
+      }
+
+      // ==========================================
       // グローバル操作関数
       // ==========================================
       window.goToStep = (idx) => {
         if (idx < 0 || idx >= STAGES.length) return;
+        const prevStep = state.currentStep;
         state.currentStep = idx;
+
+        // ステップ1で入力内容が変わっていたら、ステップ2（以降）へ進む際に必ず5つの切り口を自動再生成！
+        const currentSig = getStep1Signature();
+        const needsSync = (prevStep === 0 && idx >= 1 && state.step1Signature !== currentSig);
+
         saveState();
         renderHeroSteps();
         renderStepNavList();
         renderQuestionPanel();
         window.scrollTo({ top: 320, behavior: "smooth" });
+
+        if (needsSync) {
+          syncSlotsWithStep1(true);
+        }
       };
 
       window.focusSlot = (slotIdx) => {
@@ -3197,20 +3473,14 @@
         renderStrategyBoard();
       };
 
-      // 現在の事業内容やURLテキストから切り口を再生成
+      // 現在の事業内容やURLテキストから切り口を再生成（AIオーダーメイド）
       window.regenerateSlotsFromCurrentBusiness = () => {
-        const fullText = (state.answers.companyName || "") + " " + (state.answers.business || "");
-        const dynamicSlots = generateDynamicSlotsFromText(fullText, state.answers.companyName, state.answers.industryFamily);
-        if (dynamicSlots && dynamicSlots.length === 5) {
-          state.answers.slots = dynamicSlots;
-          state.selectedSlotIndex = 0;
-          saveState();
-          renderQuestionPanel();
-          renderStrategyBoard();
-          showToast("🔄 事業内容から5つの切り口を再生成しました！");
-        } else {
+        if (!state.answers.companyName && !state.answers.business) {
           showToast("切り口の生成に必要な情報が不足しています");
+          return;
         }
+        showToast("🤖 ステップ1の事業内容から5つの切り口を再生成しています…");
+        syncSlotsWithStep1(true);
       };
 
       // 第1優先（本命看板）の変更
@@ -3811,6 +4081,7 @@
           touchpointAction: "チェックイン時に顧客の来訪目的（ペット・ぬる湯・静寂等）に合わせた専用ウェルカムカードを手渡し、滞在中の声かけや退館後のフォローを一貫して最適化する。"
         };
         state.selectedSlotIndex = 0;
+        state.step1Signature = getStep1Signature();
         saveState();
         renderHeroSteps();
         renderStepNavList();
@@ -3834,6 +4105,7 @@
           touchpointAction: "商談トークを『機能説明』から『成果とビコーズの約束』に統一。契約後7日以内にキックオフ定例を実施し、週次レポートで削減時間を可視化して全接点で約束を果たす。"
         };
         state.selectedSlotIndex = 0;
+        state.step1Signature = getStep1Signature();
         saveState();
         renderHeroSteps();
         renderStepNavList();
@@ -3846,6 +4118,7 @@
         if (!confirm("すべての入力内容をリセットして最初からやり直しますか？")) return;
         state.currentStep = 0;
         state.selectedSlotIndex = 0;
+        state.step1Signature = "";
         state.answers = {
           industryFamily: "宿泊・観光・温泉旅館",
           companyWebsiteUrl: "",
