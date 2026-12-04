@@ -333,8 +333,13 @@ export async function researchCompany({
   if (!cleanName && snsHandles.length > 0) {
     cleanName = snsHandles[0];
   }
+  if (!cleanName && websiteUrl) {
+    try {
+      cleanName = new URL(websiteUrl).hostname.replace(/^www\./, "");
+    } catch (_) {}
+  }
   if (!cleanName) {
-    throw new Error("企業・店舗名、またはGoogleマップ/SNSのURLを入力してください。");
+    throw new Error("企業・店舗名、または公式HP・SNS・GoogleマップのURLを入力してください。");
   }
 
   const baseQuery = cleanAddr ? `${cleanName} ${cleanAddr}` : cleanName;

@@ -2138,77 +2138,64 @@
               <p class="question-desc">${escapeHtml(currentStage.desc)}</p>
             </div>
 
-            <!-- ★企業・店舗名＋住所でWeb上の全情報を自動調査ボックス -->
-            <div class="url-fetcher-box" style="background:linear-gradient(135deg, #f5f3ff, #eef2ff); border-color:#c4b5fd; margin-bottom:14px;">
+            <!-- ★企業・店舗名・住所・HP・SNS・Googleマップを1つに統合した自動調査ボックス（ボタンは1個だけ） -->
+            <div class="url-fetcher-box" style="background:linear-gradient(135deg, #f5f3ff, #f0fdfa); border:1.5px solid #99f6e4; margin-bottom:14px;">
               <div class="url-fetcher-header">
-                <div class="url-fetcher-title" style="color:#4c1d95;">
-                  <span>🔍</span>
-                  <span>企業・店舗名と住所からWeb上の全情報を自動調査</span>
-                </div>
-                <span style="font-size:0.75rem; color:#6d28d9; font-weight:700;">公式サイト・口コミ・紹介記事を横断調査！</span>
-              </div>
-              <p style="margin:0 0 10px; font-size:0.79rem; color:var(--ink-soft); line-height:1.5;">
-                企業・店舗名と住所を入力してボタンを押すと、Web上の公開データ（公式サイト・予約サイト・口コミ・紹介記事など）をまとめて調査し、下の<strong>「商品・サービス・事業の特徴」欄を自動記入</strong>します。
-              </p>
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
-                <div>
-                  <label for="companyNameInput" style="display:block; font-size:0.78rem; font-weight:700; color:#4c1d95; margin-bottom:4px;">
-                    🏢 企業・店舗名・屋号 <span class="req" style="margin-left:4px;">必須</span>
-                  </label>
-                  <input type="text" id="companyNameInput" class="form-input" style="width:100%; background:#ffffff;" placeholder="例：月見の湯 翠水亭、株式会社グロースIT" value="${escapeHtml(state.answers.companyName || '')}" />
-                </div>
-                <div>
-                  <label for="companyAddressInput" style="display:block; font-size:0.78rem; font-weight:700; color:#4c1d95; margin-bottom:4px;">
-                    📍 住所・所在地（都道府県・市区町村など）
-                  </label>
-                  <input type="text" id="companyAddressInput" class="form-input" style="width:100%; background:#ffffff;" placeholder="例：栃木県那須塩原市、東京都渋谷区〇〇" value="${escapeHtml(state.answers.companyAddress || '')}" />
-                </div>
-              </div>
-              <div style="display:flex; justify-content:flex-end;">
-                <button type="button" id="researchCompanyBtn" class="url-fetch-btn" style="padding:10px 20px; background:linear-gradient(135deg, #6d28d9, #0d9488);">
+                <div class="url-fetcher-title" style="color:#0f172a;">
                   <span>🔎</span>
-                  <span id="researchBtnLabel">Web上を調査して事業特徴を自動記入</span>
-                </button>
-              </div>
-              <div id="researchStatusMsg" class="url-status-msg"></div>
-            </div>
-
-            <!-- 公式HP・SNS・Googleマップ自動解析ボックス -->
-            <div class="url-fetcher-box">
-              <div class="url-fetcher-header">
-                <div class="url-fetcher-title">
-                  <span>🌐</span>
-                  <span>公式ホームページ・SNS・Googleマップから強みと5つの切り口を自動抽出</span>
+                  <span>店舗・企業情報（名前・住所・HP・SNS・Googleマップ）からWeb上をまとめて自動調査</span>
                 </div>
-                <span style="font-size:0.75rem; color:var(--teal-dark); font-weight:700;">HP・SNS・Googleマップまとめて調査OK！</span>
+                <span style="font-size:0.75rem; color:var(--teal-dark); font-weight:700;">分かる項目だけでOK！ボタン1つで強みを抽出</span>
               </div>
+              <p style="margin:0 0 12px; font-size:0.79rem; color:var(--ink-soft); line-height:1.5;">
+                企業・店舗名や住所、公式HP・SNS・GoogleマップURL（分かるものだけ）を入力してボタンを押すと、Web上の公開データ・口コミをまとめて調査し、<strong>強み（ビコーズの種）・事業の特徴・5つの切り口を自動生成</strong>します。
+              </p>
+
               <div style="display:flex; flex-direction:column; gap:10px;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                  <div>
+                    <label for="companyNameInput" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink); margin-bottom:4px;">
+                      🏢 企業・店舗名・屋号 <span class="req" style="margin-left:4px;">必須</span>
+                    </label>
+                    <input type="text" id="companyNameInput" class="form-input" style="width:100%; background:#ffffff;" placeholder="例：月見の湯 翠水亭、株式会社グロースIT" value="${escapeHtml(state.answers.companyName || '')}" />
+                  </div>
+                  <div>
+                    <label for="companyAddressInput" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink); margin-bottom:4px;">
+                      📍 住所・所在地（都道府県・市区町村など）
+                    </label>
+                    <input type="text" id="companyAddressInput" class="form-input" style="width:100%; background:#ffffff;" placeholder="例：栃木県那須塩原市、東京都渋谷区〇〇" value="${escapeHtml(state.answers.companyAddress || '')}" />
+                  </div>
+                </div>
+
                 <div>
                   <label for="websiteUrlInput" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-soft); margin-bottom:4px;">
                     🏠 公式ホームページURL（任意）
                   </label>
-                  <input type="url" id="websiteUrlInput" class="form-input" style="width:100%;" placeholder="https://example.com （公式ホームページURL）" value="${escapeHtml(state.answers.companyWebsiteUrl || '')}" />
+                  <input type="url" id="websiteUrlInput" class="form-input" style="width:100%; background:#ffffff;" placeholder="https://example.com （公式ホームページURL）" value="${escapeHtml(state.answers.companyWebsiteUrl || '')}" />
                 </div>
+
                 <div>
                   <label for="snsUrlsInput" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-soft); margin-bottom:4px;">
                     📱 公式SNS URL（任意・Instagram / X / Facebook / YouTube / TikTok / note等・改行で複数入力可）
                   </label>
-                  <textarea id="snsUrlsInput" class="form-textarea" style="min-height:54px; font-size:0.84rem;" placeholder="例：&#10;https://www.instagram.com/your_account/&#10;https://x.com/your_account">${escapeHtml(state.answers.snsUrls || '')}</textarea>
+                  <textarea id="snsUrlsInput" class="form-textarea" style="min-height:54px; font-size:0.84rem; background:#ffffff;" placeholder="例：&#10;https://www.instagram.com/your_account/&#10;https://x.com/your_account">${escapeHtml(state.answers.snsUrls || '')}</textarea>
                 </div>
+
                 <div>
                   <label for="googleMapsUrlInput" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-soft); margin-bottom:4px;">
                     🗺️ Googleマップ URL（任意・口コミや店舗評価から強みを抽出）
                   </label>
-                  <input type="url" id="googleMapsUrlInput" class="form-input" style="width:100%;" placeholder="https://maps.app.goo.gl/... または https://www.google.com/maps/place/..." value="${escapeHtml(state.answers.googleMapsUrl || '')}" />
+                  <input type="url" id="googleMapsUrlInput" class="form-input" style="width:100%; background:#ffffff;" placeholder="https://maps.app.goo.gl/... または https://www.google.com/maps/place/..." value="${escapeHtml(state.answers.googleMapsUrl || '')}" />
                 </div>
-                <div style="display:flex; justify-content:flex-end;">
-                  <button type="button" id="fetchUrlBtn" class="url-fetch-btn" style="padding:10px 20px;">
-                    <span>⚡</span>
-                    <span id="fetchBtnLabel">HP・SNS・Googleマップを調査して反映</span>
+
+                <div style="display:flex; justify-content:flex-end; margin-top:4px;">
+                  <button type="button" id="researchCompanyBtn" class="url-fetch-btn" style="padding:11px 24px; font-size:0.9rem; background:linear-gradient(135deg, #6d28d9, #0d9488); box-shadow:0 4px 12px rgba(109,40,217,0.2);">
+                    <span>🔎</span>
+                    <span id="researchBtnLabel">入力した情報でWeb上をまるごと調査して自動記入</span>
                   </button>
                 </div>
               </div>
-              <div id="urlStatusMsg" class="url-status-msg"></div>
+              <div id="researchStatusMsg" class="url-status-msg"></div>
             </div>
 
             ${Array.isArray(state.answers.uniqueStrengths) && state.answers.uniqueStrengths.length > 0 ? `
@@ -3019,6 +3006,9 @@
       async function executeCompanyResearch() {
         const nameInput = document.getElementById("companyNameInput");
         const addrInput = document.getElementById("companyAddressInput");
+        const webInput = document.getElementById("websiteUrlInput");
+        const snsInput = document.getElementById("snsUrlsInput");
+        const mapsInput = document.getElementById("googleMapsUrlInput");
         const statusMsg = document.getElementById("researchStatusMsg");
         const btn = document.getElementById("researchCompanyBtn");
         const btnLabel = document.getElementById("researchBtnLabel");
@@ -3027,22 +3017,33 @@
 
         const companyName = nameInput ? nameInput.value.trim() : "";
         const address = addrInput ? addrInput.value.trim() : "";
+        const rawWeb = webInput ? webInput.value.trim() : "";
+        const rawSns = snsInput ? snsInput.value.trim() : "";
+        const rawMaps = mapsInput ? mapsInput.value.trim() : "";
 
-        if (!companyName) {
+        const normalizedWeb = rawWeb ? normalizeInputUrl(rawWeb) : "";
+        const normalizedMaps = rawMaps ? normalizeInputUrl(rawMaps) : "";
+        if (webInput && normalizedWeb) webInput.value = normalizedWeb;
+        if (mapsInput && normalizedMaps) mapsInput.value = normalizedMaps;
+
+        if (!companyName && !normalizedWeb && !rawSns && !normalizedMaps) {
           statusMsg.className = "url-status-msg error";
-          statusMsg.textContent = "企業・店舗名を入力してください（例：赤沢温泉旅館 など）";
+          statusMsg.textContent = "企業・店舗名、または公式HP・SNS・GoogleマップのURLを1つ以上入力してください。";
           if (nameInput) nameInput.focus();
           return;
         }
 
         state.answers.companyName = companyName;
         state.answers.companyAddress = address;
+        state.answers.companyWebsiteUrl = normalizedWeb;
+        state.answers.snsUrls = rawSns;
+        state.answers.googleMapsUrl = normalizedMaps;
         saveState();
 
         if (btn) btn.disabled = true;
-        if (btnLabel) btnLabel.textContent = "Web上を調査中（10〜15秒ほどお待ちください）…";
+        if (btnLabel) btnLabel.textContent = "Web上をまとめて調査中（10〜15秒ほどお待ちください）…";
         statusMsg.className = "url-status-msg info";
-        statusMsg.textContent = `「${companyName}${address ? " " + address : ""}」について、公式サイト・口コミ・紹介記事などWeb上の公開データを横断調査しています…`;
+        statusMsg.textContent = `「${companyName || normalizedWeb || rawSns || normalizedMaps}」について、公式サイト・SNS・Googleマップ・口コミなどWeb上の公開データを一括調査しています…`;
 
         try {
           const controller = new AbortController();
@@ -3124,7 +3125,7 @@
             : (err?.message || "Web調査中にエラーが発生しました。下の欄に直接ご記入いただくこともできます。");
         } finally {
           if (btn) btn.disabled = false;
-          if (btnLabel) btnLabel.textContent = "Web上を調査して事業特徴を自動記入";
+          if (btnLabel) btnLabel.textContent = "入力した情報でWeb上をまるごと調査して自動記入";
         }
       }
 
