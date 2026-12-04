@@ -2011,9 +2011,12 @@
             }
           }
           state.answers.slots = sanitizeSlots(state.answers.slots);
-          // 万一SNSログイン画面のノイズテキストが保存されていた場合は自動浄化
+          // 万一SNSログイン画面のノイズテキストや無関係なlogin.gov等が保存されていた場合は自動浄化
           if (state.answers.business && /Log into Instagram|See everyday moments|!\[Image \d+\]\(blob:|Forgot password\?|Mobile number, username or email/i.test(state.answers.business)) {
             state.answers.business = "";
+          }
+          if (state.answers.companyWebsiteUrl && /login\.gov|accounts\.google|\/accounts\/login|\/login\/?(\?|$)/i.test(state.answers.companyWebsiteUrl)) {
+            state.answers.companyWebsiteUrl = "";
           }
           state.editingSlotIndex = null;
           state.isGeneratingSlots = false;
@@ -3065,8 +3068,8 @@
           const bizInput = document.getElementById("businessInput");
           if (bizInput) bizInput.value = data.businessSummary;
 
-          // 2. 見つかった公式HP・SNS URLを自動反映（未入力の場合）
-          if (data.detectedWebsiteUrl && !state.answers.companyWebsiteUrl) {
+          // 2. 見つかった公式HP・SNS URLを自動反映（未入力かつ正常な公式サイトURLの場合のみ）
+          if (data.detectedWebsiteUrl && !state.answers.companyWebsiteUrl && !/login\.gov|accounts\.|\/login/i.test(data.detectedWebsiteUrl)) {
             state.answers.companyWebsiteUrl = data.detectedWebsiteUrl;
             const webInput = document.getElementById("websiteUrlInput");
             if (webInput) webInput.value = data.detectedWebsiteUrl;
@@ -3325,7 +3328,7 @@
               }
               state.answers.business = data.businessSummary;
               if (data.industryFamily) state.answers.industryFamily = data.industryFamily;
-              if (data.detectedWebsiteUrl && !state.answers.companyWebsiteUrl) state.answers.companyWebsiteUrl = data.detectedWebsiteUrl;
+              if (data.detectedWebsiteUrl && !state.answers.companyWebsiteUrl && !/login\.gov|accounts\.|\/login/i.test(data.detectedWebsiteUrl)) state.answers.companyWebsiteUrl = data.detectedWebsiteUrl;
               state.answers.majorCompetitor = data.majorCompetitor || "";
               state.answers.uniqueStrengths = Array.isArray(data.uniqueStrengths) ? data.uniqueStrengths : [];
               state.answers.customerVoices = Array.isArray(data.customerVoices) ? data.customerVoices : [];

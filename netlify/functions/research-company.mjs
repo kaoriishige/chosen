@@ -171,7 +171,12 @@ function isSnsUrl(urlStr) {
 
 function isPortalSite(urlStr) {
   const lower = (urlStr || "").toLowerCase();
-  return /jalan\.net|travel\.rakuten|ikyu\.com|tripadvisor|tabelog|hotpepper|retty|google\.com|yahoo\.co\.jp|wikipedia|navitime|mapion|ekiten|yelp|booking\.com|agoda|expedia|jtb\.co\.jp|rurubu|4travel/.test(lower);
+  return /jalan\.net|travel\.rakuten|ikyu\.com|tripadvisor|tabelog|hotpepper|retty|google\.com|yahoo\.co\.jp|wikipedia|navitime|mapion|ekiten|yelp|booking\.com|agoda|expedia|jtb\.co\.jp|rurubu|4travel|login\.gov|\.gov\/|\.gov$|accounts\.|\/login|\/signin|weblio\.jp|kotobank\.jp|amazon\.co\.jp|rakuten\.co\.jp|zhidao\.baidu|bing\.com|microsoft\.com/.test(lower);
+}
+
+function isBlockedNoiseUrl(urlStr) {
+  const lower = (urlStr || "").toLowerCase();
+  return /login\.gov|accounts\.google|\/accounts\/login|\/login\/?(\?|$)|\/signin|yearwiz\.com|dictionary\.|weblio\.jp|kotobank\.jp|bing\.com\/search/i.test(lower);
 }
 
 function detectIndustry(fullText, currentIndustry) {
@@ -323,7 +328,7 @@ export async function researchCompany({
         return "";
       }
     })
-    .filter(h => h && !/^(p|reel|stories|explore|accounts|watch|channel|home)$/i.test(h));
+    .filter(h => h && !/^(p|reel|reels|stories|explore|accounts|login|signin|signup|watch|channel|home|search|maps|place)$/i.test(h));
 
   if (!cleanName && snsHandles.length > 0) {
     cleanName = snsHandles[0];
@@ -353,23 +358,14 @@ export async function researchCompany({
   const nameToken = cleanName.replace(/株式会社|有限会社|合同会社|\s+/g, "").slice(0, 6);
 
   for (const item of [...yahoo1, ...bing1, ...bingReview, ...bingSns]) {
-    if (!item.url || seenUrls.has(item.url)) continue;
+    if (!item.url || seenUrls.has(item.url) || isBlockedNoiseUrl(item.url)) continue;
     const combined = `${item.title} ${item.snippet}`;
-    const isRelevant = !nameToken || combined.includes(nameToken)
+    const isRelevant = (nameToken && combined.includes(nameToken))
       || (snsHandles.length > 0 && combined.toLowerCase().includes(snsHandles[0].toLowerCase()))
-      || (cleanAddr && combined.includes(cleanAddr.slice(0, 3)));
+      || (cleanAddr && cleanAddr.length >= 3 && combined.includes(cleanAddr.slice(0, 3)) && nameToken && combined.includes(nameToken.slice(0, 2)));
     if (isRelevant) {
       seenUrls.add(item.url);
       merged.push(item);
-    }
-  }
-
-  if (merged.length < 3) {
-    for (const item of [...yahoo1, ...bing1, ...bingReview]) {
-      if (!item.url || seenUrls.has(item.url)) continue;
-      seenUrls.add(item.url);
-      merged.push(item);
-      if (merged.length >= 6) break;
     }
   }
 
@@ -382,7 +378,12 @@ export async function researchCompany({
         detectedSns.push(item.url);
       }
     } else if (!detectedWebsiteUrl && !isPortalSite(item.url)) {
-      detectedWebsiteUrl = item.url;
+      // 公式サイト候補は、タイトルまたはスニペットに企業名の一部が確実に含まれる場合のみ採用
+      const combined = `${item.title} ${item.snippet}`;
+      const matchesName = nameToken && combined.includes(nameToken);
+      if (matchesName) {
+        detectedWebsiteUrl = item.url;
+      }
     }
   }
 
