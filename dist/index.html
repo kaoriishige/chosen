@@ -1951,8 +1951,12 @@
           industryFamily: "宿泊・観光・温泉旅館",
           companyWebsiteUrl: "",
           snsUrls: "",
+          googleMapsUrl: "",
           companyName: "月見の湯 翠水亭",
           companyAddress: "",
+          majorCompetitor: "",
+          uniqueStrengths: [],
+          customerVoices: [],
           researchSources: [],
           business: "静かな自然に囲まれた山あいに佇む、全室ペット同伴対応の客室と、100%源泉かけ流し天然温泉、地元の旬の素材を活かした個室会席料理を提供する小さな温泉宿。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["宿泊・観光・温泉旅館"])),
@@ -2158,14 +2162,14 @@
               <div id="researchStatusMsg" class="url-status-msg"></div>
             </div>
 
-            <!-- 公式HP・SNS自動解析ボックス -->
+            <!-- 公式HP・SNS・Googleマップ自動解析ボックス -->
             <div class="url-fetcher-box">
               <div class="url-fetcher-header">
                 <div class="url-fetcher-title">
                   <span>🌐</span>
-                  <span>公式ホームページ・SNSから事業内容と5つの切り口を自動生成</span>
+                  <span>公式ホームページ・SNS・Googleマップから強みと5つの切り口を自動抽出</span>
                 </div>
-                <span style="font-size:0.75rem; color:var(--teal-dark); font-weight:700;">HPのみ・SNSのみ・両方まとめて解析OK！</span>
+                <span style="font-size:0.75rem; color:var(--teal-dark); font-weight:700;">HP・SNS・Googleマップまとめて調査OK！</span>
               </div>
               <div style="display:flex; flex-direction:column; gap:10px;">
                 <div>
@@ -2178,17 +2182,41 @@
                   <label for="snsUrlsInput" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-soft); margin-bottom:4px;">
                     📱 公式SNS URL（任意・Instagram / X / Facebook / YouTube / TikTok / note等・改行で複数入力可）
                   </label>
-                  <textarea id="snsUrlsInput" class="form-textarea" style="min-height:58px; font-size:0.84rem;" placeholder="例：&#10;https://www.instagram.com/your_account/&#10;https://x.com/your_account">${escapeHtml(state.answers.snsUrls || '')}</textarea>
+                  <textarea id="snsUrlsInput" class="form-textarea" style="min-height:54px; font-size:0.84rem;" placeholder="例：&#10;https://www.instagram.com/your_account/&#10;https://x.com/your_account">${escapeHtml(state.answers.snsUrls || '')}</textarea>
+                </div>
+                <div>
+                  <label for="googleMapsUrlInput" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-soft); margin-bottom:4px;">
+                    🗺️ Googleマップ URL（任意・口コミや店舗評価から強みを抽出）
+                  </label>
+                  <input type="url" id="googleMapsUrlInput" class="form-input" style="width:100%;" placeholder="https://maps.app.goo.gl/... または https://www.google.com/maps/place/..." value="${escapeHtml(state.answers.googleMapsUrl || '')}" />
                 </div>
                 <div style="display:flex; justify-content:flex-end;">
                   <button type="button" id="fetchUrlBtn" class="url-fetch-btn" style="padding:10px 20px;">
                     <span>⚡</span>
-                    <span id="fetchBtnLabel">HP・SNSを自動解析して反映</span>
+                    <span id="fetchBtnLabel">HP・SNS・Googleマップを調査して反映</span>
                   </button>
                 </div>
               </div>
               <div id="urlStatusMsg" class="url-status-msg"></div>
             </div>
+
+            ${Array.isArray(state.answers.uniqueStrengths) && state.answers.uniqueStrengths.length > 0 ? `
+              <!-- ★調査で発掘された「大手競合には真似できない強み（ビコーズの種）」 -->
+              <div style="background:linear-gradient(135deg, #fffbeb, #f0fdfa); border:1.5px solid #f59e0b; border-radius:12px; padding:14px 16px; margin-bottom:14px;">
+                <div style="font-size:0.88rem; font-weight:800; color:#b45309; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+                  <span>💎</span>
+                  <span>調査で発掘された「この店舗・会社ならではの強み（ビコーズの種）」</span>
+                </div>
+                ${state.answers.majorCompetitor ? `
+                  <div style="font-size:0.78rem; color:var(--ink-soft); margin-bottom:8px;">
+                    ⚔️ <strong>想定される大手競合:</strong> ${escapeHtml(state.answers.majorCompetitor)}（ここに真似できない強みを次のステップの5つの切り口にします）
+                  </div>
+                ` : ''}
+                <ul style="margin:0; padding-left:18px; font-size:0.8rem; color:var(--ink); line-height:1.6;">
+                  ${state.answers.uniqueStrengths.map(st => `<li>${escapeHtml(st)}</li>`).join("")}
+                </ul>
+              </div>
+            ` : ''}
 
             <!-- 業種選択 -->
             <div class="form-group">
@@ -2792,6 +2820,7 @@
           const bizInput = document.getElementById("businessInput");
           const webInput = document.getElementById("websiteUrlInput");
           const snsInput = document.getElementById("snsUrlsInput");
+          const mapsInput = document.getElementById("googleMapsUrlInput");
           const fetchBtn = document.getElementById("fetchUrlBtn");
           const researchBtn = document.getElementById("researchCompanyBtn");
 
@@ -2806,6 +2835,10 @@
           });
           if (snsInput) snsInput.addEventListener("input", (e) => {
             state.answers.snsUrls = e.target.value;
+            saveState();
+          });
+          if (mapsInput) mapsInput.addEventListener("input", (e) => {
+            state.answers.googleMapsUrl = e.target.value;
             saveState();
           });
           if (researchBtn) researchBtn.addEventListener("click", executeCompanyResearch);
@@ -3012,7 +3045,8 @@
               address,
               industryFamily: state.answers.industryFamily,
               websiteUrl: state.answers.companyWebsiteUrl || "",
-              snsUrls: state.answers.snsUrls || ""
+              snsUrls: state.answers.snsUrls || "",
+              googleMapsUrl: state.answers.googleMapsUrl || ""
             })
           });
           clearTimeout(tid);
@@ -3050,19 +3084,28 @@
             if (indSelect) indSelect.value = data.industryFamily;
           }
 
-          // 4. 調査ソースを保存
+          // 4. 発掘された強み（ビコーズの種）・大手競合・口コミ・調査ソースを保存
+          state.answers.majorCompetitor = data.majorCompetitor || "";
+          state.answers.uniqueStrengths = Array.isArray(data.uniqueStrengths) ? data.uniqueStrengths : [];
+          state.answers.customerVoices = Array.isArray(data.customerVoices) ? data.customerVoices : [];
           state.answers.researchSources = Array.isArray(data.sources) ? data.sources : [];
 
-          // 5. 収集した実データから5つの切り口を自動生成（即時＋AIオーダーメイド）
-          syncSlotsWithStep1(true, `${companyName} ${address} ${data.businessSummary} ${data.rawCombinedText || ""}`);
+          saveState();
+          renderQuestionPanel();
 
+          // 5. 収集した実データ＆固有の強みから5つの切り口を自動生成（即時＋AIオーダーメイド）
+          syncSlotsWithStep1(true, `${companyName} ${address} ${data.businessSummary} ${(data.uniqueStrengths || []).join(" ")} ${data.rawCombinedText || ""}`);
+
+          const refreshedStatus = document.getElementById("researchStatusMsg");
           const sourcesHtml = (data.sources || []).slice(0, 4).map(s =>
             `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="color:#0f766e; text-decoration:underline; margin-right:8px;">${escapeHtml((s.title || s.url).substring(0, 28))}</a>`
           ).join("");
 
-          statusMsg.className = "url-status-msg success";
-          statusMsg.innerHTML = `✅ Web上の${(data.sources || []).length}件の公開データから調査完了！下の「商品・サービス・事業の特徴」欄に自動記入し、5つの切り口を生成しました。${sourcesHtml ? `<div style="margin-top:6px; font-size:0.74rem; line-height:1.5;"><strong>調査元:</strong> ${sourcesHtml}</div>` : ""}`;
-          showToast("🔎 Web調査が完了し、事業の特徴と5つの切り口を自動記入しました！");
+          if (refreshedStatus) {
+            refreshedStatus.className = "url-status-msg success";
+            refreshedStatus.innerHTML = `✅ Web上の${(data.sources || []).length}件の公開データから調査完了！固有の強み（ビコーズの種）を抽出し、事業の特徴と5つの切り口を自動生成しました。${sourcesHtml ? `<div style="margin-top:6px; font-size:0.74rem; line-height:1.5;"><strong>調査元:</strong> ${sourcesHtml}</div>` : ""}`;
+          }
+          showToast("🔎 Web調査が完了し、強みの原石と5つの切り口を自動生成しました！");
         } catch (err) {
           statusMsg.className = "url-status-msg error";
           statusMsg.textContent = err && err.name === "AbortError"
@@ -3226,6 +3269,7 @@
       async function executeUrlFetch() {
         const urlInput = document.getElementById("websiteUrlInput");
         const snsInput = document.getElementById("snsUrlsInput");
+        const mapsInput = document.getElementById("googleMapsUrlInput");
         const statusMsg = document.getElementById("urlStatusMsg");
         const fetchBtn = document.getElementById("fetchUrlBtn");
         const btnLabel = document.getElementById("fetchBtnLabel");
@@ -3234,18 +3278,83 @@
 
         const rawWebUrl = urlInput ? urlInput.value.trim() : "";
         const rawSnsText = snsInput ? snsInput.value.trim() : "";
+        const rawMapsUrl = mapsInput ? mapsInput.value.trim() : "";
 
-        const targets = [];
-        if (rawWebUrl) {
-          const normalizedWeb = normalizeInputUrl(rawWebUrl);
-          if (urlInput) urlInput.value = normalizedWeb;
-          state.answers.companyWebsiteUrl = normalizedWeb;
-          targets.push({ url: normalizedWeb, isMain: true, label: detectSourceLabel(normalizedWeb, true) });
-        } else {
-          state.answers.companyWebsiteUrl = "";
+        state.answers.companyWebsiteUrl = rawWebUrl ? normalizeInputUrl(rawWebUrl) : "";
+        state.answers.snsUrls = rawSnsText;
+        state.answers.googleMapsUrl = rawMapsUrl ? normalizeInputUrl(rawMapsUrl) : "";
+        if (urlInput && state.answers.companyWebsiteUrl) urlInput.value = state.answers.companyWebsiteUrl;
+        if (mapsInput && state.answers.googleMapsUrl) mapsInput.value = state.answers.googleMapsUrl;
+
+        if (!state.answers.companyWebsiteUrl && !rawSnsText && !state.answers.googleMapsUrl) {
+          statusMsg.className = "url-status-msg error";
+          statusMsg.textContent = "公式ホームページ、SNS、またはGoogleマップのURLを1つ以上入力してください。";
+          return;
         }
 
-        state.answers.snsUrls = rawSnsText;
+        saveState();
+
+        // GoogleマップURL または SNS URL が入力されている場合は、research-company による強み・口コミ横断調査を優先実行！
+        if ((state.answers.googleMapsUrl || rawSnsText) && window.location.protocol.startsWith("http")) {
+          fetchBtn.disabled = true;
+          btnLabel.textContent = "強み・口コミを横断調査中…";
+          statusMsg.className = "url-status-msg info";
+          statusMsg.textContent = "HP・SNS・GoogleマップおよびWeb上の口コミ情報から、この店舗ならではの強み（ビコーズの種）を徹底調査しています…";
+
+          try {
+            const ctrl = new AbortController();
+            const tid = setTimeout(() => ctrl.abort(), 28000);
+            const res = await fetch("/.netlify/functions/research-company", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: ctrl.signal,
+              body: JSON.stringify({
+                companyName: state.answers.companyName || "",
+                address: state.answers.companyAddress || "",
+                industryFamily: state.answers.industryFamily || "",
+                websiteUrl: state.answers.companyWebsiteUrl || "",
+                snsUrls: state.answers.snsUrls || "",
+                googleMapsUrl: state.answers.googleMapsUrl || ""
+              })
+            });
+            clearTimeout(tid);
+            const data = await res.json().catch(() => null);
+            if (res.ok && data && data.businessSummary) {
+              if (data.companyName && (!state.answers.companyName || state.answers.companyName === "月見の湯 翠水亭")) {
+                state.answers.companyName = data.companyName;
+              }
+              state.answers.business = data.businessSummary;
+              if (data.industryFamily) state.answers.industryFamily = data.industryFamily;
+              if (data.detectedWebsiteUrl && !state.answers.companyWebsiteUrl) state.answers.companyWebsiteUrl = data.detectedWebsiteUrl;
+              state.answers.majorCompetitor = data.majorCompetitor || "";
+              state.answers.uniqueStrengths = Array.isArray(data.uniqueStrengths) ? data.uniqueStrengths : [];
+              state.answers.customerVoices = Array.isArray(data.customerVoices) ? data.customerVoices : [];
+              state.answers.researchSources = Array.isArray(data.sources) ? data.sources : [];
+
+              saveState();
+              renderQuestionPanel();
+              syncSlotsWithStep1(true, `${data.companyName || ""} ${data.businessSummary} ${(data.uniqueStrengths || []).join(" ")} ${data.rawCombinedText || ""}`);
+
+              const refreshedUrlStatus = document.getElementById("urlStatusMsg");
+              if (refreshedUrlStatus) {
+                refreshedUrlStatus.className = "url-status-msg success";
+                refreshedUrlStatus.innerHTML = `✅ HP・SNS・Googleマップ等の横断調査が完了しました！この店舗ならではの強み（ビコーズの種）を抽出し、5つの切り口を生成しました。`;
+              }
+              showToast("💎 店舗固有の強み（ビコーズの種）を抽出し、5つの切り口を生成しました！");
+              return;
+            }
+          } catch (_) {
+            // 失敗時は通常のURL直接解析へフォールバック
+          } finally {
+            fetchBtn.disabled = false;
+            btnLabel.textContent = "HP・SNS・Googleマップを調査して反映";
+          }
+        }
+
+        const targets = [];
+        if (state.answers.companyWebsiteUrl) {
+          targets.push({ url: state.answers.companyWebsiteUrl, isMain: true, label: detectSourceLabel(state.answers.companyWebsiteUrl, true) });
+        }
         if (rawSnsText) {
           const snsList = rawSnsText
             .split(/[\n,\s、]+/)
@@ -3262,7 +3371,7 @@
 
         if (targets.length === 0) {
           statusMsg.className = "url-status-msg error";
-          statusMsg.textContent = "公式ホームページまたはSNSのURLを1つ以上入力してください（例：https://example.com や https://www.instagram.com/...）";
+          statusMsg.textContent = "GoogleマップやSNSの公開情報を取得できませんでした。上の「企業・店舗名＋住所」欄にも名前を入れて調査をお試しください。";
           return;
         }
 
@@ -3355,7 +3464,7 @@
           statusMsg.textContent = "自動解析が一時的に利用できませんでした。下の欄に直接ご記入いただけます。";
         } finally {
           fetchBtn.disabled = false;
-          btnLabel.textContent = "HP・SNSを自動解析して反映";
+          btnLabel.textContent = "HP・SNS・Googleマップを調査して反映";
         }
       }
 
@@ -3466,7 +3575,10 @@
                   industryFamily: state.answers.industryFamily,
                   companyName: state.answers.companyName,
                   companyAddress: state.answers.companyAddress,
-                  business: state.answers.business
+                  business: state.answers.business,
+                  majorCompetitor: state.answers.majorCompetitor || "",
+                  uniqueStrengths: state.answers.uniqueStrengths || [],
+                  customerVoices: state.answers.customerVoices || []
                 })
               });
               clearTimeout(tid);
@@ -4253,8 +4365,12 @@
           industryFamily: "宿泊・観光・温泉旅館",
           companyWebsiteUrl: "",
           snsUrls: "",
+          googleMapsUrl: "",
           companyName: "月見の湯 翠水亭",
           companyAddress: "",
+          majorCompetitor: "",
+          uniqueStrengths: [],
+          customerVoices: [],
           researchSources: [],
           business: "静かな自然に囲まれた山あいに佇む、全室ペット同伴対応の客室と、100%源泉かけ流し天然温泉、地元の旬の素材を活かした個室会席料理を提供する小さな温泉宿。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["宿泊・観光・温泉旅館"])),

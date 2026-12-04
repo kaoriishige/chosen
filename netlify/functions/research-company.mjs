@@ -1,5 +1,5 @@
-// Netlify Function: 企業・店舗名と住所からWeb上の公開情報を横断調査し、
-// 「商品・サービス・事業の特徴」および公式サイト/SNS候補・業種を自動抽出する
+// Netlify Function: 企業・店舗名、住所、公式HP、SNS、GoogleマップURLからWeb上の公開情報を横断調査し、
+// 「商品・サービス・事業の特徴」および「大手競合には真似できないこの店舗固有の強み（ビコーズの種）」を構造化抽出する
 
 const SEARCH_TIMEOUT_MS = 8_000;
 const PAGE_TIMEOUT_MS = 7_000;
@@ -27,7 +27,32 @@ function decodeXmlEntities(str) {
     .trim();
 }
 
-// 1. Bing RSS 検索（日本語・地域指定）
+// GoogleマップURL（短縮URL maps.app.goo.gl 含む）から店舗名・場所名を抽出
+async function resolveGoogleMapsPlaceName(mapsUrl) {
+  if (!mapsUrl || !mapsUrl.startsWith("http")) return "";
+  let targetUrl = mapsUrl.trim();
+  try {
+    if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(targetUrl)) {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 5000);
+      const res = await fetch(targetUrl, {
+        method: "GET",
+        redirect: "follow",
+        signal: ctrl.signal,
+        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" }
+      });
+      clearTimeout(tid);
+      if (res && res.url) targetUrl = res.url;
+    }
+    const m = targetUrl.match(/\/maps\/place\/([^/@?]+)/i) || targetUrl.match(/[?&]q=([^&]+)/i);
+    if (m && m[1]) {
+      return decodeURIComponent(m[1].replace(/\+/g, " ")).trim();
+    }
+  } catch (_) {}
+  return "";
+}
+
+// 1. Bing RSS 検索
 async function searchBingRss(query) {
   const url = `https://www.bing.com/search?format=rss&mkt=ja-JP&setlang=ja&q=${encodeURIComponent(query)}`;
   const ctrl = new AbortController();
@@ -60,7 +85,7 @@ async function searchBingRss(query) {
   }
 }
 
-// 2. Yahoo! JAPAN 検索（HTMLスニペット抽出）
+// 2. Yahoo! JAPAN 検索
 async function searchYahooJapan(query) {
   const url = `https://search.yahoo.co.jp/search?p=${encodeURIComponent(query)}&ei=UTF-8`;
   const ctrl = new AbortController();
@@ -77,7 +102,6 @@ async function searchYahooJapan(query) {
     if (!res.ok) return [];
     const html = await res.text();
     const items = [];
-    // Yahoo検索の主要結果ブロック（sw-CardBase）からタイトル・URL・説明を抽出
     const blocks = html.split(/class="sw-CardBase/i).slice(1, 12);
     for (const b of blocks) {
       const hrefMatch = b.match(/href="(https?:\/\/[^"]+)"/i);
@@ -98,9 +122,12 @@ async function searchYahooJapan(query) {
   }
 }
 
-// 3. 個別ページから概要テキストを安全に取得（公式サイト・紹介記事向け）
+// 3. 個別ページから概要テキストを安全に取得
 async function fetchPageExcerpt(targetUrl) {
   if (!targetUrl || !targetUrl.startsWith("https://")) return "";
+  if (/instagram\.com|facebook\.com|x\.com|twitter\.com|google\.com\/maps|maps\.app\.goo\.gl/i.test(targetUrl)) {
+    return "";
+  }
   const ctrl = new AbortController();
   const tid = setTimeout(() => ctrl.abort(), PAGE_TIMEOUT_MS);
   try {
@@ -128,9 +155,9 @@ async function fetchPageExcerpt(targetUrl) {
       html
         .replace(/<(script|style|noscript|nav|header|footer|svg|iframe)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
         .replace(/<[^>]+>/g, " ")
-    ).slice(0, 1000);
+    ).slice(0, 1100);
 
-    return [metaDesc, bodyText].filter(Boolean).join(" ").slice(0, 1100);
+    return [metaDesc, bodyText].filter(Boolean).join(" ").slice(0, 1200);
   } catch (_) {
     clearTimeout(tid);
     return "";
@@ -144,26 +171,26 @@ function isSnsUrl(urlStr) {
 
 function isPortalSite(urlStr) {
   const lower = (urlStr || "").toLowerCase();
-  return /jalan\.net|travel\.rakuten|ikyu\.com|tripadvisor|tabelog|hotpepper|retty|google\.com|yahoo\.co\.jp|wikipedia|navitime|mapion|ekiten|yelp|booking\.com|agoda|expedia|jtb\.co\.jp|rurubu|4travel|yelp/.test(lower);
+  return /jalan\.net|travel\.rakuten|ikyu\.com|tripadvisor|tabelog|hotpepper|retty|google\.com|yahoo\.co\.jp|wikipedia|navitime|mapion|ekiten|yelp|booking\.com|agoda|expedia|jtb\.co\.jp|rurubu|4travel/.test(lower);
 }
 
 function detectIndustry(fullText, currentIndustry) {
   const txt = fullText || "";
   if (/温泉|旅館|ホテル|民宿|ペンション|宿|露天風呂|宿泊/.test(txt)) return "宿泊・観光・温泉旅館";
-  if (/レストラン|カフェ|居酒屋|ラーメン|寿司|鮨|焼肉|イタリアン|フレンチ|パン屋|ベーカリー|飲食|ランチ|ディナー/.test(txt)) return "飲食・カフェ・レストラン";
+  if (/直売|農産物|野菜|果物|精肉|鮮魚|お菓子|パン屋|ベーカリー|雑貨|専門店|通販|EC|ショップ|販売/.test(txt) && !/レストラン|居酒屋/.test(txt)) return "小売・EC・D2C・専門店";
+  if (/レストラン|カフェ|居酒屋|ラーメン|寿司|鮨|焼肉|イタリアン|フレンチ|飲食|ランチ|ディナー/.test(txt)) return "飲食・カフェ・レストラン";
   if (/サロン|エステ|整体|整骨|接骨|美容室|ヘアサロン|ネイル|クリニック|歯科|医院|治療院/.test(txt)) return "美容・健康・サロン・治療院";
   if (/SaaS|クラウド|受託開発|システム開発|ITコンサル|DX支援|ソフトウェア/.test(txt)) return "BtoB・IT・SaaS・受託開発";
   if (/学習塾|スクール|教室|英会話|研修|コンサルティング|コーチング/.test(txt)) return "教育・スクール・コンサルティング";
-  if (/通販|EC|オンラインショップ|専門店|小売|アパレル|雑貨/.test(txt)) return "小売・EC・D2C・専門店";
   if (/工務店|リフォーム|不動産|建設|建築|住宅/.test(txt)) return "建設・不動産・リフォーム・士業";
   if (/製造|工場|メーカー|加工|部品|金属/.test(txt)) return "製造業・メーカー・卸売";
-  return currentIndustry || "宿泊・観光・温泉旅館";
+  return currentIndustry || "小売・EC・D2C・専門店";
 }
 
-// 収集したWeb情報からLLMで「商品・サービス・事業の特徴」をまとめる
+// 収集したWeb情報から「事業の特徴」＋「大手競合には真似できない固有の強み（ビコーズの種）」を構造化抽出
 async function summarizeWithLlm({ companyName, address, industryFamily, sources, pageExcerpts }) {
   const sourceText = sources
-    .slice(0, 10)
+    .slice(0, 12)
     .map((s, i) => `[${i + 1}] ${s.title} (${s.url})\n概要: ${s.snippet}`)
     .join("\n\n");
 
@@ -172,26 +199,40 @@ async function summarizeWithLlm({ companyName, address, industryFamily, sources,
     .map(e => `【ページ本文抜粋: ${e.url}】\n${e.text}`)
     .join("\n\n");
 
-  const systemPrompt = `あなたは企業・店舗リサーチの専門アナリストです。
-提供されたWeb検索結果や公式サイトの抜粋情報「のみ」を根拠として、対象企業・店舗の「商品・サービス・事業の特徴」を日本語で具体的かつ正確にまとめてください。
+  const systemPrompt = `あなたは書籍『ビコーズ・フレームワーク』専門の企業・店舗リサーチアナリストです。
+提供されたWeb検索結果・公式サイト・SNS・口コミ抜粋情報「のみ」を根拠として、対象企業・店舗が「大手競合ではなく、あえて選ばれる理由（ビコーズの種）」を発掘してください。
 
 【厳守ルール】
 1. 提供されたWeb情報に書かれている事実のみを使うこと。書かれていない架空の設備・プラン・実績は絶対に捏造しないこと。
-2. 立地・特徴的な商品やサービス・こだわり・強み・口コミで評価されている点・雰囲気などを網羅し、200〜420文字程度の読みやすい自然な日本語段落にまとめること。
-3. 以下のJSON形式のみを出力すること（コードブロック不要）：
-{"businessSummary":"商品・サービス・事業の特徴のまとめ文章","highlights":["特徴1","特徴2","特徴3"]}`;
+2. 単なる会社概要ではなく、「商品づくり・製法・素材・生産者や店主の思い・立地環境・接客・口コミで褒められている点」など、大手競合（スーパー、チェーン店、大型ホテル、大手ハウスメーカー等）には真似できない固有の強みを徹底的に拾い上げること。
+3. 必ず以下のJSON形式のみを出力すること（コードブロック不要）：
+{
+  "businessSummary": "立地・商品サービス・こだわり・口コミで評価されている強みを網羅した分かりやすい紹介文（220〜450文字）",
+  "majorCompetitor": "この店舗・企業にとっての最大の大手競合や代替手段（例：大手スーパー・量販店、大手チェーン飲食店、大型観光ホテル等）",
+  "uniqueStrengths": [
+    "大手競合には真似できない、この店舗固有の強み・ビコーズの種1（具体的に）",
+    "強み・ビコーズの種2",
+    "強み・ビコーズの種3",
+    "強み・ビコーズの種4",
+    "強み・ビコーズの種5"
+  ],
+  "customerVoices": [
+    "口コミや紹介記事で実際に評価・注目されている点1",
+    "評価・注目されている点2"
+  ]
+}`;
 
   const userPrompt = `【調査対象】
 企業・店舗名：${companyName}
 住所・地域：${address || "指定なし"}
 業種ヒント：${industryFamily || "自動判定"}
 
-【Web検索で収集した情報】
+【Web検索・口コミ・SNS等から収集した情報】
 ${sourceText || "（検索結果なし）"}
 
 ${excerptText ? `【公式サイト等の本文抜粋】\n${excerptText}` : ""}
 
-上記の実在データをもとに、この企業・店舗の「商品・サービス・事業の特徴」をJSONで出力してください。`;
+上記の実在データのみをもとに、この企業・店舗の「事業の特徴」と「大手競合には真似できない固有の強み（ビコーズの種）」をJSONで出力してください。`;
 
   const messages = [
     { role: "system", content: systemPrompt },
@@ -224,7 +265,7 @@ ${excerptText ? `【公式サイト等の本文抜粋】\n${excerptText}` : ""}
 
   // 2. キー不要のOpenAI互換LLMエンドポイント
   const ctrl = new AbortController();
-  const tid = setTimeout(() => ctrl.abort(), 16000);
+  const tid = setTimeout(() => ctrl.abort(), 18000);
   try {
     const res = await fetch("https://text.pollinations.ai/openai", {
       method: "POST",
@@ -232,7 +273,7 @@ ${excerptText ? `【公式サイト等の本文抜粋】\n${excerptText}` : ""}
       signal: ctrl.signal,
       body: JSON.stringify({
         model: "openai-fast",
-        max_tokens: 2048,
+        max_tokens: 2500,
         reasoning_effort: "low",
         messages
       })
@@ -249,42 +290,82 @@ ${excerptText ? `【公式サイト等の本文抜粋】\n${excerptText}` : ""}
   }
 }
 
-export async function researchCompany({ companyName, address = "", industryFamily = "", websiteUrl = "", snsUrls = "" }) {
-  const cleanName = String(companyName || "").trim();
+export async function researchCompany({
+  companyName = "",
+  address = "",
+  industryFamily = "",
+  websiteUrl = "",
+  snsUrls = "",
+  googleMapsUrl = ""
+}) {
+  let cleanName = String(companyName || "").trim();
   const cleanAddr = String(address || "").trim();
+  const cleanMapsUrl = String(googleMapsUrl || "").trim();
+
+  // GoogleマップのURLが入力されていれば、そこから正確な店舗名・場所名も抽出
+  let mapsPlaceName = "";
+  if (cleanMapsUrl) {
+    mapsPlaceName = await resolveGoogleMapsPlaceName(cleanMapsUrl);
+    if (!cleanName && mapsPlaceName) {
+      cleanName = mapsPlaceName.split(/\s+/)[0];
+    }
+  }
+
+  // SNS URLからアカウントIDを抽出して検索補助に活用
+  const snsHandles = String(snsUrls || "")
+    .split(/[\n,\s、]+/)
+    .map(u => {
+      try {
+        const parsed = new URL(u.startsWith("http") ? u : "https://" + u);
+        const seg = parsed.pathname.split("/").filter(Boolean)[0] || "";
+        return seg.replace(/^@/, "");
+      } catch (_) {
+        return "";
+      }
+    })
+    .filter(h => h && !/^(p|reel|stories|explore|accounts|watch|channel|home)$/i.test(h));
+
+  if (!cleanName && snsHandles.length > 0) {
+    cleanName = snsHandles[0];
+  }
   if (!cleanName) {
-    throw new Error("企業・店舗名を入力してください。");
+    throw new Error("企業・店舗名、またはGoogleマップ/SNSのURLを入力してください。");
   }
 
   const baseQuery = cleanAddr ? `${cleanName} ${cleanAddr}` : cleanName;
-  const detailQuery = cleanAddr ? `${cleanName} ${cleanAddr} 特徴 口コミ` : `${cleanName} 特徴 サービス 口コミ`;
+  const reviewQuery = cleanAddr
+    ? `${cleanName} ${cleanAddr} 口コミ こだわり 特徴`
+    : `${cleanName} 口コミ こだわり 特徴`;
+  const snsQuery = snsHandles.length > 0
+    ? `${cleanName} ${snsHandles[0]}`
+    : `${cleanName} Instagram OR 公式サイト`;
 
-  // 複数の検索エンジン＆クエリで並列調査
-  const [bing1, bing2, yahoo1] = await Promise.all([
+  // 複数の検索エンジン＆クエリ（基本＋口コミ・こだわり＋SNS/公式）で並列横断調査
+  const [yahoo1, bing1, bingReview, bingSns] = await Promise.all([
+    searchYahooJapan(baseQuery),
     searchBingRss(baseQuery),
-    searchBingRss(detailQuery),
-    searchYahooJapan(baseQuery)
+    searchBingRss(reviewQuery),
+    searchBingRss(snsQuery)
   ]);
 
-  // URL単位で重複排除しながら関連度の高い結果を統合
   const seenUrls = new Set();
   const merged = [];
   const nameToken = cleanName.replace(/株式会社|有限会社|合同会社|\s+/g, "").slice(0, 6);
 
-  for (const item of [...yahoo1, ...bing1, ...bing2]) {
+  for (const item of [...yahoo1, ...bing1, ...bingReview, ...bingSns]) {
     if (!item.url || seenUrls.has(item.url)) continue;
     const combined = `${item.title} ${item.snippet}`;
-    // 企業名の一部が含まれている結果を優先
-    const isRelevant = !nameToken || combined.includes(nameToken) || (cleanAddr && combined.includes(cleanAddr.slice(0, 3)));
+    const isRelevant = !nameToken || combined.includes(nameToken)
+      || (snsHandles.length > 0 && combined.toLowerCase().includes(snsHandles[0].toLowerCase()))
+      || (cleanAddr && combined.includes(cleanAddr.slice(0, 3)));
     if (isRelevant) {
       seenUrls.add(item.url);
       merged.push(item);
     }
   }
 
-  // 関連フィルタで少なすぎた場合はフィルタなしの上位を補完
   if (merged.length < 3) {
-    for (const item of [...yahoo1, ...bing1]) {
+    for (const item of [...yahoo1, ...bing1, ...bingReview]) {
       if (!item.url || seenUrls.has(item.url)) continue;
       seenUrls.add(item.url);
       merged.push(item);
@@ -292,7 +373,6 @@ export async function researchCompany({ companyName, address = "", industryFamil
     }
   }
 
-  // 公式サイトURLとSNS URLを自動検出
   const detectedSns = [];
   let detectedWebsiteUrl = websiteUrl || "";
 
@@ -306,11 +386,11 @@ export async function researchCompany({ companyName, address = "", industryFamil
     }
   }
 
-  // 公式サイト（または上位2ページ）の本文も直接取得して情報密度を高める
+  // 公式HPおよび上位紹介ページの本文を直接取得
   const urlsToFetch = [];
   if (detectedWebsiteUrl) urlsToFetch.push(detectedWebsiteUrl);
   for (const item of merged) {
-    if (urlsToFetch.length >= 2) break;
+    if (urlsToFetch.length >= 3) break;
     if (!isSnsUrl(item.url) && !urlsToFetch.includes(item.url)) {
       urlsToFetch.push(item.url);
     }
@@ -327,9 +407,10 @@ export async function researchCompany({ companyName, address = "", industryFamil
 
   const detectedIndustry = detectIndustry(allRawText, industryFamily);
 
-  // LLMで「商品・サービス・事業の特徴」を自然な日本語で要約
   let businessSummary = "";
-  let highlights = [];
+  let majorCompetitor = "";
+  let uniqueStrengths = [];
+  let customerVoices = [];
 
   if (merged.length > 0 || pageExcerpts.some(p => p.text)) {
     const llmResult = await summarizeWithLlm({
@@ -341,11 +422,12 @@ export async function researchCompany({ companyName, address = "", industryFamil
     });
     if (llmResult && llmResult.businessSummary) {
       businessSummary = llmResult.businessSummary;
-      highlights = Array.isArray(llmResult.highlights) ? llmResult.highlights : [];
+      majorCompetitor = llmResult.majorCompetitor || "";
+      uniqueStrengths = Array.isArray(llmResult.uniqueStrengths) ? llmResult.uniqueStrengths.filter(Boolean) : [];
+      customerVoices = Array.isArray(llmResult.customerVoices) ? llmResult.customerVoices.filter(Boolean) : [];
     }
   }
 
-  // LLMが使えなかった場合のフォールバック（収集した実スニペットから綺麗に整形）
   if (!businessSummary) {
     const snippets = merged
       .map(m => m.snippet)
@@ -361,13 +443,16 @@ export async function researchCompany({ companyName, address = "", industryFamil
   return {
     companyName: cleanName,
     address: cleanAddr,
+    mapsPlaceName,
     industryFamily: detectedIndustry,
     detectedWebsiteUrl,
     detectedSnsUrls: detectedSns,
     businessSummary,
-    highlights,
-    sources: merged.slice(0, 6).map(m => ({ title: m.title, url: m.url })),
-    rawCombinedText: allRawText.slice(0, 2000)
+    majorCompetitor,
+    uniqueStrengths,
+    customerVoices,
+    sources: merged.slice(0, 8).map(m => ({ title: m.title, url: m.url })),
+    rawCombinedText: allRawText.slice(0, 2200)
   };
 }
 
