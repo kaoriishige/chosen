@@ -171,7 +171,7 @@ function isSnsUrl(urlStr) {
 
 function isPortalSite(urlStr) {
   const lower = (urlStr || "").toLowerCase();
-  return /jalan\.net|travel\.rakuten|ikyu\.com|tripadvisor|tabelog|hotpepper|retty|google\.com|yahoo\.co\.jp|wikipedia|navitime|mapion|ekiten|yelp|booking\.com|agoda|expedia|jtb\.co\.jp|rurubu|4travel|login\.gov|\.gov\/|\.gov$|accounts\.|\/login|\/signin|weblio\.jp|kotobank\.jp|amazon\.co\.jp|rakuten\.co\.jp|zhidao\.baidu|bing\.com|microsoft\.com/.test(lower);
+  return /jalan\.net|travel\.rakuten|ikyu\.com|tripadvisor|tabelog|hotpepper|retty|google\.com|yahoo\.co\.jp|wikipedia|navitime|mapion|ekiten|yelp|booking\.com|agoda|expedia|jtb\.co\.jp|rurubu|4travel|goguynet\.jp|prtimes\.jp|note\.com|ameblo\.jp|login\.gov|\.gov\/|\.gov$|accounts\.|\/login|\/signin|weblio\.jp|kotobank\.jp|amazon\.co\.jp|rakuten\.co\.jp|zhidao\.baidu|bing\.com|microsoft\.com/.test(lower);
 }
 
 function isBlockedNoiseUrl(urlStr) {

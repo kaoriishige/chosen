@@ -2011,12 +2011,20 @@
             }
           }
           state.answers.slots = sanitizeSlots(state.answers.slots);
-          // 万一SNSログイン画面のノイズテキストや無関係なlogin.gov等が保存されていた場合は自動浄化
-          if (state.answers.business && /Log into Instagram|See everyday moments|!\[Image \d+\]\(blob:|Forgot password\?|Mobile number, username or email/i.test(state.answers.business)) {
+          // 万一SNSログイン画面のノイズテキストや無関係なlogin.gov（政府機関等）が保存されていた場合は自動浄化
+          if (state.answers.business && /Log into Instagram|See everyday moments|!\[Image \d+\]\(blob:|Forgot password\?|Mobile number, username or email|政府機関|login\.gov/i.test(state.answers.business)) {
             state.answers.business = "";
           }
           if (state.answers.companyWebsiteUrl && /login\.gov|accounts\.google|\/accounts\/login|\/login\/?(\?|$)/i.test(state.answers.companyWebsiteUrl)) {
             state.answers.companyWebsiteUrl = "";
+          }
+          if (
+            (state.answers.majorCompetitor && /政府機関|ログイン・認証|login\.gov/i.test(state.answers.majorCompetitor)) ||
+            (Array.isArray(state.answers.uniqueStrengths) && state.answers.uniqueStrengths.some(s => /政府機関|login\.gov|アカウントとパスワード/i.test(s)))
+          ) {
+            state.answers.majorCompetitor = "";
+            state.answers.uniqueStrengths = [];
+            state.answers.customerVoices = [];
           }
           state.editingSlotIndex = null;
           state.isGeneratingSlots = false;
