@@ -1955,6 +1955,10 @@
             }
           }
           state.answers.slots = sanitizeSlots(state.answers.slots);
+          // 万一SNSログイン画面のノイズテキストが保存されていた場合は自動浄化
+          if (state.answers.business && /Log into Instagram|See everyday moments|!\[Image \d+\]\(blob:|Forgot password\?|Mobile number, username or email/i.test(state.answers.business)) {
+            state.answers.business = "";
+          }
           state.editingSlotIndex = null;
           state.isGeneratingSlots = false;
         } catch (e) {
@@ -3042,8 +3046,51 @@
         return "https://" + trimmed;
       }
 
+      function cleanFetchedText(raw) {
+        return String(raw || "")
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+          .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+          .replace(/https?:\/\/\S+/g, " ")
+          .replace(/[-*#]+\s*\[[xX ]\]\s*/g, " ")
+          .replace(/[#*_`>]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function isLoginWallOrNoiseText(text) {
+        const cleaned = cleanFetchedText(text);
+        if (!cleaned || cleaned.length < 20) return true;
+        const noisePattern = /Log into Instagram|See everyday moments|Mobile number,\s*username or email|Forgot password|Create new account|Log in to Facebook|Sign in to X|Join X today|JavaScript is not available|ログインして写真や動画をチェック|アカウントを作成|パスワードを忘れた場合|電話番号、ユーザーネーム、メールアドレス|Instagramにログイン|続行するにはログイン/i;
+        if (noisePattern.test(cleaned)) return true;
+        // 日本語がほとんどなく、英単語のログイン系ばかりの場合もブロック
+        const hasJapanese = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(cleaned);
+        if (!hasJapanese && /\b(log in|sign in|password|sign up|username|cookies)\b/i.test(cleaned)) {
+          return true;
+        }
+        return false;
+      }
+
+      function extractSnsHandle(urlStr) {
+        try {
+          const u = new URL(urlStr);
+          const host = u.hostname.toLowerCase();
+          if (!/instagram\.com|x\.com|twitter\.com|facebook\.com|tiktok\.com|threads\.net|youtube\.com/.test(host)) {
+            return "";
+          }
+          const segs = u.pathname.split("/").map(s => s.trim()).filter(Boolean);
+          if (segs.length === 0) return "";
+          const first = segs[0].replace(/^@/, "");
+          if (/^(p|reel|reels|stories|explore|accounts|login|share|watch|channel|hashtag|search|home|i)$/i.test(first)) {
+            return "";
+          }
+          return first;
+        } catch (_) {
+          return "";
+        }
+      }
+
       async function fetchSingleUrlData(targetUrl) {
-        // 1. Netlify Functions 試行
+        // 1. Netlify Functions (import-website) 試行
         if (window.location.protocol.startsWith("http")) {
           try {
             const controller = new AbortController();
@@ -3055,13 +3102,19 @@
             if (res.ok) {
               const payload = await res.json();
               if (payload && payload.page && payload.page.businessDraft) {
-                return payload.page;
+                const cleaned = cleanFetchedText(payload.page.businessDraft);
+                if (!isLoginWallOrNoiseText(cleaned)) {
+                  return {
+                    ...payload.page,
+                    businessDraft: cleaned.substring(0, 400)
+                  };
+                }
               }
             }
           } catch (_) {}
         }
 
-        // 2. Jina Reader API フォールバック
+        // 2. Jina Reader API フォールバック（Markdown画像・ログイン画面は厳密に除外）
         try {
           const controller = new AbortController();
           const tid = setTimeout(() => controller.abort(), 9000);
@@ -3073,22 +3126,47 @@
           if (jinaRes.ok) {
             const jinaData = await jinaRes.json().catch(() => null);
             if (jinaData && jinaData.data) {
-              const title = jinaData.data.title || "";
-              const content = (jinaData.data.content || "").replace(/\s+/g, " ").trim();
-              // SNSログイン画面などのノイズのみの場合は無効扱い
-              const looksLikeLoginWall = content.length < 25 || (
-                /log in|sign in|ログインして|アカウントを作成/i.test(content.substring(0, 140)) &&
-                !/温泉|旅館|ホテル|料理|サロン|会社|事業|サービス|店舗|カフェ|予約/i.test(content.substring(0, 300))
-              );
-              if (!looksLikeLoginWall && content) {
+              const title = cleanFetchedText(jinaData.data.title || "");
+              const cleanedContent = cleanFetchedText(jinaData.data.content || "");
+              if (!isLoginWallOrNoiseText(cleanedContent) && !isLoginWallOrNoiseText(title + " " + cleanedContent)) {
                 return {
                   title: title,
-                  businessDraft: content.substring(0, 360)
+                  businessDraft: cleanedContent.substring(0, 380)
                 };
               }
             }
           }
         } catch (_) {}
+
+        // 3. SNSのログイン壁で直接読めなかった場合：アカウントIDからWeb検索経由で公開情報を取得
+        const snsHandle = extractSnsHandle(targetUrl);
+        if (snsHandle && window.location.protocol.startsWith("http")) {
+          try {
+            const controller = new AbortController();
+            const tid = setTimeout(() => controller.abort(), 16000);
+            const res = await fetch("/.netlify/functions/research-company", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: controller.signal,
+              body: JSON.stringify({
+                companyName: snsHandle,
+                address: state.answers.companyAddress || "",
+                industryFamily: state.answers.industryFamily || "",
+                websiteUrl: targetUrl
+              })
+            });
+            clearTimeout(tid);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.businessSummary && !isLoginWallOrNoiseText(data.businessSummary)) {
+                return {
+                  title: state.answers.companyName || snsHandle,
+                  businessDraft: data.businessSummary
+                };
+              }
+            }
+          } catch (_) {}
+        }
 
         return null;
       }
