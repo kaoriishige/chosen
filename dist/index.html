@@ -3953,25 +3953,31 @@
         if (slot.evidenceCandidates && Array.isArray(slot.evidenceCandidates) && slot.evidenceCandidates.length === 3) {
           return slot.evidenceCandidates;
         }
-        const base = slot.evidence || "長年の実績と、お客様一人ひとりに寄り添う丁寧な体制を整えているから。";
+        const cName = (state.answers.companyName || "当店・当社").trim();
+        const sTitle = (slot.title || "この切り口").replace(/軸$/, "").trim();
+        const base = slot.evidence || `${cName}ならではの「${sTitle}」への徹底したこだわりと丁寧な体制を整えているから。`;
+        const baseNoTail = base.replace(/(?:だから|から)。?$/, "").trim();
+        const shortBase = baseNoTail.length > 42 ? baseNoTail.split("、").slice(0, 2).join("、") : baseNoTail;
+        const targetHint = (slot.target || "お客様").split("、").slice(-1)[0].trim().slice(0, 26);
+
         return [
           {
             category: "systematic",
-            tag: "① 体系的な根拠（環境・仕組み）",
-            title: "独自の環境・こだわり体制",
+            tag: "① 体系的な根拠（仕組み・環境）",
+            title: `${sTitle}を支える独自の仕組み`,
             body: base
           },
           {
             category: "perceived",
-            tag: "② 知覚の根拠（おもてなし・実績）",
-            title: "現場の丁寧な対応と支持",
-            body: `一つひとつの工程や接客に妥協せず、実際に体験された多くのお客様から高い評価とリピートをいただいているから。`
+            tag: "② 知覚の根拠（体感・支持・信頼）",
+            title: `${sTitle}への高い評価と実感`,
+            body: `${cName}で「${sTitle}」を実際に体感した${targetHint}から高い評価と支持を集め、${shortBase}という誠実な姿勢を貫いているから。`
           },
           {
             category: "created",
             tag: "③ シンプル・直球の根拠",
-            title: "迷いを消す明確な理由",
-            body: base.length > 55 ? base.split("、").slice(0, 2).join("、") + "という独自の強みがあるから。" : base
+            title: `迷いを消す「${sTitle}」の決め手`,
+            body: `${shortBase}という、他にはない「${sTitle}」の強みがあるから。`
           }
         ];
       }
@@ -4245,40 +4251,45 @@
         let cand2 = "";
         let cand3 = "";
 
+        const cName = (state.answers.companyName || "当店・当社").trim();
+        const sTitle = (slot.title || "この切り口").replace(/軸$/, "").trim();
+        const baseNoTail = currentBase.replace(/(?:だから|から)。?$/, "").trim();
+
         if (parsed.type === "replace") {
           const { oldWord, newWord } = parsed;
           cand1 = currentBase.includes(oldWord)
             ? currentBase.split(oldWord).join(newWord)
-            : `${newW}を徹底し、お客様一人ひとりが心から満足できる環境を整えているから。`.replace("${newW}", newWord);
-          cand2 = `${newWord}をはじめ、細部まで妥協しない受け入れ体制を日々実践しているから。`;
-          cand3 = `他にはない「${newWord}」という明確なこだわりがあり、多くのお客様から支持されているから。`;
+            : `${newWord}を徹底し、「${sTitle}」を求めるお客様が心から満足できる環境を整えているから。`;
+          cand2 = `${cName}ならではの「${newWord}」をはじめ、${sTitle}の細部まで妥協しない体制を日々実践しているから。`;
+          cand3 = `他にはない「${newWord}」という明確なこだわりがあり、${sTitle}を重視する方から支持されているから。`;
           aiReply = `根拠を「${oldWord}」から「${newWord}」に変更した3パターンのビコーズを作成しました！`;
         } else if (parsed.type === "negation") {
           const badWord = parsed.targetWord;
           const cleaned = removeClausesContaining(currentBase, badWord);
-          cand1 = cleaned || `温泉街の喧騒から離れた自然豊かな清流沿いに佇み、客室数を抑えた静かで落ち着いた空間でゆったり過ごせる環境があるから。`;
-          cand2 = `都会の騒音から離れた静かな自然環境と、お客様一人ひとりのプライベートな時間を大切にする心地よい距離感のおもてなしがあるから。`;
-          cand3 = `豊かな自然に囲まれた静かな立地と、気兼ねなく自分のペースでくつろげる落ち着いた館内環境を整えているから。`;
-          aiReply = `ご指摘ありがとうございます！「${badWord}」に関する記述を完全に削除し、静かな自然環境と落ち着いた空間が伝わるビコーズ（根拠）に書き換えました！`;
+          cand1 = cleaned || `${cName}ならではの「${sTitle}」を大切にし、お客様が気兼ねなく心から満足できる独自のこだわりを整えているから。`;
+          cand2 = `「${sTitle}」を求めるお客様一人ひとりに寄り添い、誠実で丁寧な体験を提供し続けているから。`;
+          cand3 = `他にはない「${sTitle}」の魅力と、安心して選べる確かな体制を整えているから。`;
+          aiReply = `ご指摘ありがとうございます！「${badWord}」に関する記述を完全に削除し、「${sTitle}」に即したビコーズ（根拠）に書き換えました！`;
         } else if (rawReq.includes("短く") || rawReq.includes("シンプル")) {
-          cand1 = `自然豊かな静かな環境と、一人ひとりに寄り添う丁寧な受け入れ体制があるから。`;
-          cand2 = `妥協のない環境づくりを徹底し、多くのお客様から高い評価とリピートをいただいているから。`;
-          cand3 = `静かにくつろげる空間と、安心してお任せいただける確かなおもてなしがあるから。`;
-          aiReply = `説得力を保ちながら、短くシンプルなビコーズ（根拠）に要約しました！`;
+          const shortPart = baseNoTail.split("、")[0] || `${cName}の「${sTitle}」`;
+          cand1 = `${shortPart}という独自の強みと、「${sTitle}」への徹底したこだわりがあるから。`;
+          cand2 = `「${sTitle}」に妥協せず向き合い、多くのお客様から高い評価と信頼をいただいているから。`;
+          cand3 = `${cName}ならではの「${sTitle}」を、一人ひとりに丁寧にお届けしているから。`;
+          aiReply = `説得力を保ちながら、「${sTitle}」の要点を短くシンプルなビコーズに要約しました！`;
         } else if (rawReq.includes("丁寧な対応") || rawReq.includes("おもてなし") || rawReq.includes("工夫")) {
-          cand1 = `豪華な設備頼みではなく、お客様一人ひとりのご要望に親身に寄り添う丁寧な対応と現場の工夫を徹底しているから。`;
-          cand2 = `小さな宿・店舗だからこそできる、顔の見える温かいおもてなしときめ細かな気配りを大切にしているから。`;
-          cand3 = `事前のお伺いから当日のフォローまで、お客様の不安を取り除く丁寧なサポート体制を整えているから。`;
-          aiReply = `ハード面の設備ではなく、「丁寧な対応・きめ細かな工夫」を根拠にしたビコーズへ変更しました！`;
+          cand1 = `豪華な設備頼みではなく、「${sTitle}」を求めるお客様一人ひとりに親身に寄り添う丁寧な対応と現場の工夫を徹底しているから。`;
+          cand2 = `${cName}だからこそできる、顔の見える温かいやり取りと「${sTitle}」へのきめ細かな気配りを大切にしているから。`;
+          cand3 = `利用前の相談から体験後のフォローまで、「${sTitle}」に関する不安を取り除く丁寧なサポートを徹底しているから。`;
+          aiReply = `設備ではなく、「${sTitle}」を支える丁寧な対応・工夫を根拠にしたビコーズへ変更しました！`;
         } else if (rawReq.includes("口コミ") || rawReq.includes("リピート") || rawReq.includes("実績")) {
-          cand1 = `実際に体験されたお客様から「本当に来てよかった」と多くの高評価口コミをいただき、何度も通うリピーター様に支えられている実績があるから。`;
-          cand2 = `${currentBase.replace(/から。?$/, "")}、さらに口コミでもその心地よさが広く実証されているから。`;
-          cand3 = `創業以来積み重ねてきた確かな実績と、お客様からの厚い信頼・紹介が絶えないから。`;
-          aiReply = `「口コミ評価・リピーター実績（知覚の根拠）」を組み込んだビコーズに更新しました！`;
+          cand1 = `実際に「${sTitle}」を体験されたお客様から高い評価をいただき、何度も通うリピーター様に支えられている実績があるから。`;
+          cand2 = `${baseNoTail}ことに加え、口コミや紹介でも「${sTitle}」の良さが広く実証されているから。`;
+          cand3 = `${cName}が積み重ねてきた「${sTitle}」の実績と、お客様からの厚い信頼・紹介が絶えないから。`;
+          aiReply = `「${sTitle}」に関する口コミ評価・リピーター実績を組み込んだビコーズに更新しました！`;
         } else {
           const coreTopic = parsed.coreTopic;
-          cand1 = `${coreTopic}を大切にし、お客様が気兼ねなく心からくつろげる環境と受け入れ体制を整えているから。`;
-          cand2 = `${currentBase.replace(/から。?$/, "")}に加え、${coreTopic}という確かな裏づけがあるから。`;
+          cand1 = `${coreTopic}を大切にし、「${sTitle}」を求めるお客様が心から満足できる環境と体制を整えているから。`;
+          cand2 = `${baseNoTail}ことに加え、${coreTopic}という確かな裏づけがあるから。`;
           cand3 = `他社には真似できない「${coreTopic}」への丁寧なこだわりがあるから。`;
           aiReply = `ご要望の「${coreTopic}」を根拠（なぜなら）に反映した3案を作成しました！`;
         }
