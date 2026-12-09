@@ -1946,7 +1946,9 @@
         selectedSlotIndex: 0, // 現在右側プレビューや個別編集にフォーカスしているスロット（0〜4）
         editingSlotIndex: null, // カード内インライン編集が開いているスロット（nullなら全て閉じた状態）
         step1Signature: "", // 最後に5つの切り口を生成した時のステップ1入力署名
+        actionsSignature: "", // 最後に後半3アクションを生成した時のステップ1入力署名
         isGeneratingSlots: false, // AIで5つの切り口を生成中かどうか
+        isGeneratingActions: false, // AIで後半3アクションを生成中かどうか
         answers: {
           industryFamily: "宿泊・観光・温泉旅館",
           companyWebsiteUrl: "",
@@ -2028,6 +2030,18 @@
           }
           state.editingSlotIndex = null;
           state.isGeneratingSlots = false;
+          state.isGeneratingActions = false;
+          // 企業名がサンプル（月見の湯 翠水亭）以外なのに、旅館サンプルの後半3アクションが残っていたら自動で最新企業用に更新
+          if (
+            state.answers.companyName &&
+            state.answers.companyName !== "月見の湯 翠水亭" &&
+            !String(state.answers.industryFamily || "").includes("宿泊") &&
+            /ペット体調不良時の当日キャンセル|源泉ぬる湯の個別湯治|チェックイン時に顧客の来訪目的/.test(
+              `${state.answers.innovationAction || ""} ${state.answers.touchpointAction || ""}`
+            )
+          ) {
+            applyInstantThreeActions();
+          }
         } catch (e) {
           console.warn("Storage load error:", e);
         }
@@ -2663,6 +2677,15 @@
               <p class="question-desc">${escapeHtml(currentStage.desc)}</p>
             </div>
 
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:linear-gradient(135deg, #f0fdfa, #eff6ff); border:1.5px solid #99f6e4; border-radius:10px; padding:12px 14px; margin-bottom:14px;">
+              <div style="font-size:0.82rem; color:var(--ink);">
+                対象：<strong>${escapeHtml(state.answers.companyName || "自社")}</strong>（${escapeHtml(state.answers.industryFamily || "")}）の5つの切り口に連動中
+              </div>
+              <button type="button" class="ai-adopt-btn" style="flex:none; padding:7px 14px; font-weight:800;" ${state.isGeneratingActions ? "disabled" : ""} onclick="window.regenerateThreeActions(true)">
+                ${state.isGeneratingActions ? "⏳ AIが3つのアクションを作成中…" : "✨ 現在の店舗・5つの切り口で3アクションをAI再生成"}
+              </button>
+            </div>
+
             <!-- アクション1：イノベーション -->
             <div class="action-step-card">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
@@ -2854,18 +2877,22 @@
             }
             // ステップ1変更済みマーク（ステップ2へ移動した際に最新内容でAI生成させる）
             state.step1Signature = "";
+            state.actionsSignature = "";
+            applyInstantThreeActions();
             saveState();
             renderStrategyBoard();
           });
           if (compInput) compInput.addEventListener("input", (e) => {
             state.answers.companyName = e.target.value;
             state.step1Signature = "";
+            state.actionsSignature = "";
             saveState();
             renderStrategyBoard();
           });
           if (bizInput) bizInput.addEventListener("input", (e) => {
             state.answers.business = e.target.value;
             state.step1Signature = "";
+            state.actionsSignature = "";
             saveState();
             renderStrategyBoard();
           });
@@ -3563,6 +3590,7 @@
           state.editingSlotIndex = null;
         }
         state.step1Signature = sig;
+        applyInstantThreeActions();
         state.isGeneratingSlots = Boolean(useAi);
         saveState();
         if (state.currentStep === 1) renderQuestionPanel();
@@ -3654,7 +3682,8 @@
             state.answers.slots = aiSlots;
             state.selectedSlotIndex = 0;
             state.step1Signature = sig;
-            showToast("✨ ステップ1の入力内容に合わせて5つの切り口をAIが自動更新しました！");
+            applyInstantThreeActions();
+            showToast("✨ ステップ1の入力内容に合わせて5つの切り口と後半3アクションを自動更新しました！");
           }
         } catch (_) {
           // 失敗しても手順1の即時生成結果がすでに反映されているため問題なし
@@ -3669,6 +3698,136 @@
       }
 
       // ==========================================
+      // 後半3つのアクション（イノベーション・プラットフォーム・全接点実行）の動的生成＆AI再生成
+      // ==========================================
+      function buildThreeActionsFromCurrentState() {
+        const cName = (state.answers.companyName || "自社").trim();
+        const ind = String(state.answers.industryFamily || "").trim();
+        const p1 = priorityOneSlot();
+        const subTitles = (state.answers.slots || [])
+          .filter(s => s.priority !== 1)
+          .slice(0, 3)
+          .map(s => s.title)
+          .filter(Boolean)
+          .join("・");
+        const p1Title = p1?.title || "第1優先の切り口";
+        const p1Evidence = (p1?.evidence || "").replace(/から。?$/, "");
+
+        if (ind.includes("宿泊")) {
+          return {
+            innovationAction: `${cName}ならではの「${p1Title}」をさらに圧倒的にするため、宿泊前の不安をゼロにする独自保証や、他宿には真似できない限定体験プランを新設して強固なビコーズを創出する。`,
+            platformAction: `公式サイトTOPに第1優先【${p1Title}】のインフルエンスステートメントを掲げつつ、下層に「${subTitles || "各切り口"}」の専用ページと、AI検索（Perplexity/ChatGPT等）に引用される公式FAQを整備する。`,
+            touchpointAction: `予約確認メールやチェックイン時に、お客様の来訪目的（${p1Title}など）に合わせた案内・おもてなしを徹底し、滞在中の声かけから退館後の口コミ導線まで一貫してビコーズを証明し続ける。`
+          };
+        }
+        if (ind.includes("小売") || ind.includes("EC") || ind.includes("専門店")) {
+          return {
+            innovationAction: `大手スーパーや量販店には絶対に真似できない「${p1Title}」を体現する仕組みとして、生産者・作り手の物語カード同梱や、旬の食べ方・活かし方を直接案内する独自サービスを新設し、${cName}だけのビコーズを強化する。`,
+            platformAction: `公式サイト・Instagramプロフィール・Googleマップの冒頭に第1優先【${p1Title}】の宣言を掲げ、「${subTitles || "5つの切り口"}」ごとの投稿シリーズ・店頭POP・AI検索用FAQを整備する。`,
+            touchpointAction: `来店時の声かけ・レジでの一言案内・SNSでの入荷速報・商品手渡し時の食べ方メモなどあらゆる顧客接点で「${p1Evidence ? p1Evidence : p1Title}」という約束を体感してもらい、リピートと紹介を生む。`
+          };
+        }
+        if (ind.includes("飲食")) {
+          return {
+            innovationAction: `大手チェーン店には真似できない「${p1Title}」をさらに際立たせるため、旬食材の限定メニューや作り手のこだわりを体感できる名物体験を磨き上げ、${cName}を選ぶ決定的なビコーズを創出する。`,
+            platformAction: `公式サイト・SNS・Googleマップの冒頭に第1優先【${p1Title}】を掲げ、「${subTitles || "5つの切り口"}」に合わせたメニュー紹介・ショート動画・AI検索用FAQを整備する。`,
+            touchpointAction: `店頭の看板・料理提供時の一言説明・メニュー表のストーリー記載・会計後のフォローまで全接点で「${p1Title}」の価値を届け、初来店客を常連ファンへ育てる。`
+          };
+        }
+        if (ind.includes("美容") || ind.includes("サロン") || ind.includes("治療院")) {
+          return {
+            innovationAction: `「${p1Title}」の信頼を揺るぎないものにするため、初回カウンセリングの見える化シートや施術後の安心アフターサポートを独自制度化し、${cName}だけのビコーズを創出する。`,
+            platformAction: `公式サイトTOP・予約ページ・Googleマップに第1優先【${p1Title}】を掲げ、「${subTitles || "5つの切り口"}」ごとの悩み別LPとAI検索用FAQを整備する。`,
+            touchpointAction: `予約前の案内・来店時のカウンセリング・施術中の説明・帰宅後のセルフケアLINEフォローまで全接点でビコーズを実践し、紹介と継続通院を増やす。`
+          };
+        }
+        if (ind.includes("BtoB") || ind.includes("IT")) {
+          return {
+            innovationAction: `「${p1Title}」の導入ハードルを極限まで下げるため、成果・定着までの独自ロードマップや安心保証パックを制度化し、競合が真似できない強固なビコーズを創出する。`,
+            platformAction: `サービスLPのファーストビューや導入事例集に第1優先【${p1Title}】を掲げ、「${subTitles || "5つの切り口"}」ごとの課題別資料とAI検索に引用される公式FAQを公開する。`,
+            touchpointAction: `初回商談から提案書・導入キックオフ・定例レポートまで全接点を「機能説明」ではなく「約束する成果とビコーズの証明」で統一して実行する。`
+          };
+        }
+
+        // その他・全業種汎用（必ず現在の企業名と5つの切り口を反映）
+        return {
+          innovationAction: `${cName}ならではの「${p1Title}」を大手競合が真似できない水準まで高めるため、独自のこだわり工程・安心保証・ここだけの限定体験を新設して強固なビコーズを創出する。`,
+          platformAction: `公式サイトTOP・SNS・Googleマップに第1優先【${p1Title}】のインフルエンスステートメントを掲げ、「${subTitles || "各切り口"}」ごとの専用発信とAI検索（ChatGPT/Perplexity等）用公式FAQを整備する。`,
+          touchpointAction: `問い合わせ対応・来店/利用時の接客・アフターフォロー・口コミ返信まであらゆる顧客接点で「${p1Title}」の約束を一貫して体現し、信頼と紹介を広げ続ける。`
+        };
+      }
+
+      function applyInstantThreeActions() {
+        const next = buildThreeActionsFromCurrentState();
+        state.answers.innovationAction = next.innovationAction;
+        state.answers.platformAction = next.platformAction;
+        state.answers.touchpointAction = next.touchpointAction;
+        state.actionsSignature = getStep1Signature();
+      }
+
+      window.regenerateThreeActions = async (useAi = true) => {
+        // まず0秒で最新企業・5切り口に合わせた3アクションへ更新
+        applyInstantThreeActions();
+        state.isGeneratingActions = Boolean(useAi);
+        saveState();
+        if (state.currentStep === 4) renderQuestionPanel();
+        renderStrategyBoard();
+
+        if (!useAi) return;
+
+        try {
+          const p1 = priorityOneSlot();
+          const slotsSummary = (state.answers.slots || [])
+            .map(s => `第${s.priority}優先【${s.title}】: 誰に(${s.target}) / 成果(${s.outcome}) / 根拠(${s.evidence})`)
+            .join("\n");
+
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 18000);
+          const llmRes = await fetch("https://text.pollinations.ai/openai", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: ctrl.signal,
+            body: JSON.stringify({
+              model: "openai-fast",
+              max_tokens: 1800,
+              reasoning_effort: "low",
+              messages: [
+                {
+                  role: "system",
+                  content: `あなたは書籍『ビコーズ・フレームワーク』の専門コンサルタントです。対象企業・店舗の情報と5つの切り口をもとに、後半3つのアクションを具体的な日本語で作成し、JSONのみで出力してください。他業種の話（旅館でないのにチェックインや温泉等）は絶対混ぜないこと。形式:{"innovationAction":"80〜140文字","platformAction":"80〜140文字","touchpointAction":"80〜140文字"}`
+                },
+                {
+                  role: "user",
+                  content: `業種:${state.answers.industryFamily}\n企業・店舗名:${state.answers.companyName}\n事業の特徴:${state.answers.business}\n第1優先:${p1?.title || ""}\n5つの切り口:\n${slotsSummary}`
+                }
+              ]
+            })
+          });
+          clearTimeout(tid);
+          if (llmRes.ok) {
+            const llmData = await llmRes.json();
+            let raw = llmData.choices?.[0]?.message?.content || "";
+            raw = raw.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/, "").trim();
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.innovationAction && parsed.platformAction && parsed.touchpointAction) {
+              state.answers.innovationAction = String(parsed.innovationAction).trim();
+              state.answers.platformAction = String(parsed.platformAction).trim();
+              state.answers.touchpointAction = String(parsed.touchpointAction).trim();
+              state.actionsSignature = getStep1Signature();
+              showToast("✨ 現在の店舗・5つの切り口に合わせて後半3つのアクションをAI生成しました！");
+            }
+          }
+        } catch (_) {
+          showToast("✅ 現在の店舗・5つの切り口に合わせて後半3つのアクションを更新しました！");
+        } finally {
+          state.isGeneratingActions = false;
+          saveState();
+          if (state.currentStep === 4) renderQuestionPanel();
+          renderStrategyBoard();
+        }
+      };
+
+      // ==========================================
       // グローバル操作関数
       // ==========================================
       window.goToStep = (idx) => {
@@ -3676,14 +3835,20 @@
         const prevStep = state.currentStep;
         state.currentStep = idx;
 
-        // ステップ1で入力内容が変わっていたら、ステップ2（以降）へ進む際に必ず5つの切り口を自動再生成！
+        // ステップ1で入力内容が変わっていたら、ステップ2（以降）へ進む際に必ず5つの切り口と後半3アクションを自動再生成！
         const currentSig = getStep1Signature();
         const needsSync = (prevStep === 0 && idx >= 1 && state.step1Signature !== currentSig);
+        const needsActionsSync = (idx >= 4 && state.actionsSignature !== currentSig);
+
+        if (needsActionsSync && !needsSync) {
+          applyInstantThreeActions();
+        }
 
         saveState();
         renderHeroSteps();
         renderStepNavList();
         renderQuestionPanel();
+        renderStrategyBoard();
         window.scrollTo({ top: 320, behavior: "smooth" });
 
         if (needsSync) {
