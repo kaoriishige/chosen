@@ -25,6 +25,9 @@ export async function generateSlotsWithLlm({
   companyName = "",
   companyAddress = "",
   business = "",
+  storyPast = "",
+  currentPain = "",
+  futureVision = "",
   majorCompetitor = "",
   uniqueStrengths = [],
   customerVoices = []
@@ -81,6 +84,11 @@ export async function generateSlotsWithLlm({
 
 【調査で得られた商品・サービス・事業の特徴】
 ${cleanBusiness || "（名称と業種から、大手競合にはない固有の強みを想定）"}
+
+【オーナーの本音・ストーリー（入力がある場合、最優先で切り口・優先順位・ビコーズに反映すること）】
+・過去（始めたきっかけ・創業の思い・これまでの歩み）：${String(storyPast || "").trim() || "（未入力）"}
+・現状の困りごと（今の課題・競合との悩み）：${String(currentPain || "").trim() || "（未入力）"}
+・未来（こうなりたい姿・来てほしい理想のお客様）：${String(futureVision || "").trim() || "（未入力）"}
 
 【調査で発掘されたこの店舗固有の強み（ビコーズの種）】
 ${strengthsList}

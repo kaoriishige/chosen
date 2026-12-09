@@ -1956,6 +1956,9 @@
           googleMapsUrl: "",
           companyName: "月見の湯 翠水亭",
           companyAddress: "",
+          storyPast: "",
+          currentPain: "",
+          futureVision: "",
           majorCompetitor: "",
           uniqueStrengths: [],
           customerVoices: [],
@@ -2255,6 +2258,52 @@
               <div class="voice-bar">
                 <button type="button" class="voice-btn" data-target="businessInput">🎙 話して入力</button>
                 <span class="voice-hint">マイクを押して話すと文字入力できます</span>
+              </div>
+            </div>
+
+            <!-- ★オーナーの本音・ストーリー（過去 → 現状の困りごと → 未来） -->
+            <div style="background:linear-gradient(135deg, #f8fafc, #f0fdfa); border:1.5px solid #99f6e4; border-radius:12px; padding:16px; margin-top:6px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                <div style="font-size:0.92rem; font-weight:800; color:var(--teal-dark); display:flex; align-items:center; gap:6px;">
+                  <span>🌱</span>
+                  <span>オーナーの本音・ストーリー（過去 → 現状の困りごと → 未来）</span>
+                </div>
+                <span style="font-size:0.73rem; font-weight:700; color:#0f766e; background:#ccfbf1; padding:2px 8px; border-radius:999px;">任意・1行でも書くとAIの精度が劇的UP！</span>
+              </div>
+              <p style="margin:0 0 12px; font-size:0.78rem; color:var(--ink-soft); line-height:1.5;">
+                Web上には載っていない「始めた思い（過去）」「今の悩み（現状）」「こうなりたい姿（未来）」を一言でも入れると、AIが<strong>あなただけの最強のビコーズ（選ばれる理由）と優先順位・後半3アクション</strong>を的確に導き出します。
+              </p>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
+                <div style="background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
+                  <label class="form-label" for="storyPastInput" style="font-size:0.8rem; margin-bottom:4px;">
+                    <span>🕰️ 過去（始めたきっかけ・創業の思い）</span>
+                  </label>
+                  <textarea id="storyPastInput" class="form-textarea" style="min-height:76px; font-size:0.82rem;" placeholder="例：昔は大手流通に卸していたが、本当に美味しい状態で届けたくて直売を始めた">${escapeHtml(state.answers.storyPast || '')}</textarea>
+                  <div class="voice-bar" style="margin-top:4px;">
+                    <button type="button" class="voice-btn" data-target="storyPastInput" style="padding:4px 8px; font-size:0.73rem;">🎙 話して入力</button>
+                  </div>
+                </div>
+
+                <div style="background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
+                  <label class="form-label" for="currentPainInput" style="font-size:0.8rem; margin-bottom:4px;">
+                    <span>💭 現状の困りごと（今の悩み・課題）</span>
+                  </label>
+                  <textarea id="currentPainInput" class="form-textarea" style="min-height:76px; font-size:0.82rem;" placeholder="例：大手スーパーと価格で比べられてしまう／良さがSNSやネットで伝わっていない">${escapeHtml(state.answers.currentPain || '')}</textarea>
+                  <div class="voice-bar" style="margin-top:4px;">
+                    <button type="button" class="voice-btn" data-target="currentPainInput" style="padding:4px 8px; font-size:0.73rem;">🎙 話して入力</button>
+                  </div>
+                </div>
+
+                <div style="background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
+                  <label class="form-label" for="futureVisionInput" style="font-size:0.8rem; margin-bottom:4px;">
+                    <span>🚀 未来（こうなりたい・理想のお客様）</span>
+                  </label>
+                  <textarea id="futureVisionInput" class="form-textarea" style="min-height:76px; font-size:0.82rem;" placeholder="例：価格ではなく作り手の思いに共感して通ってくれる常連ファンを増やしたい">${escapeHtml(state.answers.futureVision || '')}</textarea>
+                  <div class="voice-bar" style="margin-top:4px;">
+                    <button type="button" class="voice-btn" data-target="futureVisionInput" style="padding:4px 8px; font-size:0.73rem;">🎙 話して入力</button>
+                  </div>
+                </div>
               </div>
             </div>
           `;
@@ -2842,8 +2891,30 @@
           const webInput = document.getElementById("websiteUrlInput");
           const snsInput = document.getElementById("snsUrlsInput");
           const mapsInput = document.getElementById("googleMapsUrlInput");
+          const pastInput = document.getElementById("storyPastInput");
+          const painInput = document.getElementById("currentPainInput");
+          const visionInput = document.getElementById("futureVisionInput");
           const fetchBtn = document.getElementById("fetchUrlBtn");
           const researchBtn = document.getElementById("researchCompanyBtn");
+
+          if (pastInput) pastInput.addEventListener("input", (e) => {
+            state.answers.storyPast = e.target.value;
+            state.step1Signature = "";
+            state.actionsSignature = "";
+            saveState();
+          });
+          if (painInput) painInput.addEventListener("input", (e) => {
+            state.answers.currentPain = e.target.value;
+            state.step1Signature = "";
+            state.actionsSignature = "";
+            saveState();
+          });
+          if (visionInput) visionInput.addEventListener("input", (e) => {
+            state.answers.futureVision = e.target.value;
+            state.step1Signature = "";
+            state.actionsSignature = "";
+            saveState();
+          });
 
           if (addrInput) addrInput.addEventListener("input", (e) => {
             state.answers.companyAddress = e.target.value;
@@ -3571,7 +3642,10 @@
           state.answers.industryFamily || "",
           (state.answers.companyName || "").trim(),
           (state.answers.companyAddress || "").trim(),
-          (state.answers.business || "").trim()
+          (state.answers.business || "").trim(),
+          (state.answers.storyPast || "").trim(),
+          (state.answers.currentPain || "").trim(),
+          (state.answers.futureVision || "").trim()
         ].join("||");
       }
 
@@ -3616,6 +3690,9 @@
                   companyName: state.answers.companyName,
                   companyAddress: state.answers.companyAddress,
                   business: state.answers.business,
+                  storyPast: state.answers.storyPast || "",
+                  currentPain: state.answers.currentPain || "",
+                  futureVision: state.answers.futureVision || "",
                   majorCompetitor: state.answers.majorCompetitor || "",
                   uniqueStrengths: state.answers.uniqueStrengths || [],
                   customerVoices: state.answers.customerVoices || []
@@ -3650,7 +3727,7 @@
                   },
                   {
                     role: "user",
-                    content: `業種:${state.answers.industryFamily}\n企業・店舗名:${state.answers.companyName}\n住所:${state.answers.companyAddress || "未指定"}\n特徴:${state.answers.business}`
+                    content: `業種:${state.answers.industryFamily}\n企業・店舗名:${state.answers.companyName}\n住所:${state.answers.companyAddress || "未指定"}\n特徴:${state.answers.business}\n過去(創業の思い):${state.answers.storyPast || "未入力"}\n現状の困りごと:${state.answers.currentPain || "未入力"}\n未来(なりたい姿):${state.answers.futureVision || "未入力"}`
                   }
                 ]
               })
@@ -3798,7 +3875,7 @@
                 },
                 {
                   role: "user",
-                  content: `業種:${state.answers.industryFamily}\n企業・店舗名:${state.answers.companyName}\n事業の特徴:${state.answers.business}\n第1優先:${p1?.title || ""}\n5つの切り口:\n${slotsSummary}`
+                  content: `業種:${state.answers.industryFamily}\n企業・店舗名:${state.answers.companyName}\n事業の特徴:${state.answers.business}\n過去(創業の思い):${state.answers.storyPast || "未入力"}\n現状の困りごと:${state.answers.currentPain || "未入力"}\n未来(なりたい姿):${state.answers.futureVision || "未入力"}\n第1優先:${p1?.title || ""}\n5つの切り口:\n${slotsSummary}`
                 }
               ]
             })
@@ -4465,7 +4542,7 @@
         let brief = `# 戦略ブリーフ：選ばれる理由（5つの切り口マトリクス）
 企業名: ${cName}
 業種: ${ind}${state.answers.companyAddress ? `\n所在地: ${state.answers.companyAddress}` : ""}
-公式URL: ${state.answers.companyWebsiteUrl || "未登録"}${state.answers.snsUrls ? `\n公式SNS: ${state.answers.snsUrls.replace(/\n+/g, ", ")}` : ""}
+公式URL: ${state.answers.companyWebsiteUrl || "未登録"}${state.answers.snsUrls ? `\n公式SNS: ${state.answers.snsUrls.replace(/\n+/g, ", ")}` : ""}${state.answers.storyPast ? `\n過去（創業の思い）: ${state.answers.storyPast}` : ""}${state.answers.currentPain ? `\n現状の困りごと: ${state.answers.currentPain}` : ""}${state.answers.futureVision ? `\n未来（なりたい姿）: ${state.answers.futureVision}` : ""}
 
 ## 1. メイン看板宣言（第1優先フラッグシップ）
 【${ind}】の${cName}は、${p1.target}に、${p1.outcome}を提供します。なぜなら、${p1.evidence}だからです。
@@ -4503,6 +4580,9 @@
           snsUrls: "",
           companyName: "月見の湯 翠水亭",
           companyAddress: "",
+          storyPast: "",
+          currentPain: "",
+          futureVision: "",
           researchSources: [],
           business: "静かな自然に囲まれた山あいに佇む、全室ペット同伴対応の客室と、100%源泉かけ流し天然温泉、地元の旬の素材を活かした個室会席料理を提供する小さな温泉宿。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["宿泊・観光・温泉旅館"])),
@@ -4527,6 +4607,9 @@
           snsUrls: "",
           companyName: "株式会社グロースワークス",
           companyAddress: "",
+          storyPast: "",
+          currentPain: "",
+          futureVision: "",
           researchSources: [],
           business: "中小企業のバックオフィス業務・受発注管理を自動化し、専任コンサルタントが定着まで伴走するクラウド業務DX支援サービス。",
           slots: JSON.parse(JSON.stringify(DEFAULT_SLOTS_DATABASE["BtoB・IT・SaaS・受託開発"])),
@@ -4556,6 +4639,9 @@
           googleMapsUrl: "",
           companyName: "月見の湯 翠水亭",
           companyAddress: "",
+          storyPast: "",
+          currentPain: "",
+          futureVision: "",
           majorCompetitor: "",
           uniqueStrengths: [],
           customerVoices: [],
