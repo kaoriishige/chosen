@@ -179,17 +179,77 @@ function isBlockedNoiseUrl(urlStr) {
   return /login\.gov|accounts\.google|\/accounts\/login|\/login\/?(\?|$)|\/signin|yearwiz\.com|dictionary\.|weblio\.jp|kotobank\.jp|bing\.com\/search/i.test(lower);
 }
 
-function detectIndustry(fullText, currentIndustry) {
-  const txt = fullText || "";
-  if (/温泉|旅館|ホテル|民宿|ペンション|宿|露天風呂|宿泊/.test(txt)) return "宿泊・観光・温泉旅館";
-  if (/直売|農産物|野菜|果物|精肉|鮮魚|お菓子|パン屋|ベーカリー|雑貨|専門店|通販|EC|ショップ|販売/.test(txt) && !/レストラン|居酒屋/.test(txt)) return "小売・EC・D2C・専門店";
-  if (/レストラン|カフェ|居酒屋|ラーメン|寿司|鮨|焼肉|イタリアン|フレンチ|飲食|ランチ|ディナー/.test(txt)) return "飲食・カフェ・レストラン";
-  if (/サロン|エステ|整体|整骨|接骨|美容室|ヘアサロン|ネイル|クリニック|歯科|医院|治療院/.test(txt)) return "美容・健康・サロン・治療院";
-  if (/SaaS|クラウド|受託開発|システム開発|ITコンサル|DX支援|ソフトウェア/.test(txt)) return "BtoB・IT・SaaS・受託開発";
-  if (/学習塾|スクール|教室|英会話|研修|コンサルティング|コーチング/.test(txt)) return "教育・スクール・コンサルティング";
-  if (/工務店|リフォーム|不動産|建設|建築|住宅/.test(txt)) return "建設・不動産・リフォーム・士業";
-  if (/製造|工場|メーカー|加工|部品|金属/.test(txt)) return "製造業・メーカー・卸売";
-  return currentIndustry || "小売・EC・D2C・専門店";
+const VALID_INDUSTRIES = [
+  "宿泊・観光・温泉旅館",
+  "飲食・カフェ・レストラン",
+  "小売・EC・D2C・専門店",
+  "美容・健康・サロン・治療院",
+  "BtoB・IT・SaaS・受託開発",
+  "教育・スクール・コンサルティング",
+  "製造業・メーカー・卸売",
+  "建設・不動産・リフォーム・士業",
+  "医療・介護・福祉",
+  "その他サービス業"
+];
+
+function detectIndustry(fullText) {
+  // 地名誤爆（「新宿」「原宿」「宿毛」「宿場」等）を除去してからスコアリング
+  const txt = String(fullText || "")
+    .replace(/新宿|原宿|宿毛|宿場|下宿|宿題|宿命|合宿/g, " ");
+
+  const rules = [
+    {
+      industry: "宿泊・観光・温泉旅館",
+      patterns: [/温泉旅館/g, /旅館/g, /ホテル/g, /民宿/g, /ペンション/g, /露天風呂/g, /宿泊プラン/g, /客室/g, /チェックイン/g, /湯治/g]
+    },
+    {
+      industry: "小売・EC・D2C・専門店",
+      patterns: [/直売所/g, /農産物/g, /道の駅/g, /八百屋/g, /精肉/g, /鮮魚/g, /お菓子/g, /スイーツ/g, /パン屋/g, /ベーカリー/g, /雑貨店/g, /専門店/g, /ネットショップ/g, /オンラインショップ/g, /通販/g, /物産/g, /土産/g, /販売/g]
+    },
+    {
+      industry: "飲食・カフェ・レストラン",
+      patterns: [/レストラン/g, /カフェ/g, /喫茶/g, /居酒屋/g, /ラーメン/g, /寿司/g, /鮨/g, /焼肉/g, /イタリアン/g, /フレンチ/g, /飲食店/g, /ランチ/g, /ディナー/g, /定食/g, /蕎麦/g, /うどん/g, /食堂/g]
+    },
+    {
+      industry: "美容・健康・サロン・治療院",
+      patterns: [/エステサロン/g, /エステ/g, /整体院/g, /整体/g, /整骨院/g, /接骨院/g, /美容室/g, /美容院/g, /ヘアサロン/g, /ネイルサロン/g, /まつエク/g, /リラクゼーション/g, /マッサージ/g, /治療院/g, /鍼灸/g, /パーソナルジム/g]
+    },
+    {
+      industry: "医療・介護・福祉",
+      patterns: [/クリニック/g, /歯科/g, /歯医者/g, /医院/g, /病院/g, /内科/g, /外科/g, /整形外科/g, /介護/g, /デイサービス/g, /訪問看護/g, /福祉/g, /薬局/g]
+    },
+    {
+      industry: "BtoB・IT・SaaS・受託開発",
+      patterns: [/SaaS/gi, /クラウドサービス/g, /受託開発/g, /システム開発/g, /ITコンサル/gi, /DX支援/gi, /ソフトウェア開発/g, /アプリ開発/g, /Web制作/gi, /ホームページ制作/g, /マーケティング支援/g]
+    },
+    {
+      industry: "教育・スクール・コンサルティング",
+      patterns: [/学習塾/g, /進学塾/g, /スクール/g, /英会話/g, /ピアノ教室/g, /料理教室/g, /教室/g, /講座/g, /研修/g, /コンサルティング/g, /コーチング/g]
+    },
+    {
+      industry: "建設・不動産・リフォーム・士業",
+      patterns: [/工務店/g, /リフォーム/g, /不動産/g, /建設会社/g, /建築設計/g, /注文住宅/g, /外壁塗装/g, /税理士/g, /行政書士/g, /司法書士/g, /弁護士/g, /社労士/g]
+    },
+    {
+      industry: "製造業・メーカー・卸売",
+      patterns: [/製造業/g, /工場/g, /メーカー/g, /金属加工/g, /精密加工/g, /部品製造/g, /卸売/g, /問屋/g, /酒造/g, /醸造/g]
+    }
+  ];
+
+  let bestIndustry = "その他サービス業";
+  let bestScore = 0;
+  for (const rule of rules) {
+    let score = 0;
+    for (const pat of rule.patterns) {
+      const matches = txt.match(pat);
+      if (matches) score += matches.length;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestIndustry = rule.industry;
+    }
+  }
+  return bestIndustry;
 }
 
 // 収集したWeb情報から「事業の特徴」＋「大手競合には真似できない固有の強み（ビコーズの種）」を構造化抽出
@@ -212,6 +272,7 @@ async function summarizeWithLlm({ companyName, address, industryFamily, sources,
 2. 単なる会社概要ではなく、「商品づくり・製法・素材・生産者や店主の思い・立地環境・接客・口コミで褒められている点」など、大手競合（スーパー、チェーン店、大型ホテル、大手ハウスメーカー等）には真似できない固有の強みを徹底的に拾い上げること。
 3. 必ず以下のJSON形式のみを出力すること（コードブロック不要）：
 {
+  "industryFamily": "次の中から最も実態に合う1つをそのまま選ぶ: 宿泊・観光・温泉旅館 / 飲食・カフェ・レストラン / 小売・EC・D2C・専門店 / 美容・健康・サロン・治療院 / BtoB・IT・SaaS・受託開発 / 教育・スクール・コンサルティング / 製造業・メーカー・卸売 / 建設・不動産・リフォーム・士業 / 医療・介護・福祉 / その他サービス業",
   "businessSummary": "立地・商品サービス・こだわり・口コミで評価されている強みを網羅した分かりやすい紹介文（220〜450文字）",
   "majorCompetitor": "この店舗・企業にとっての最大の大手競合や代替手段（例：大手スーパー・量販店、大手チェーン飲食店、大型観光ホテル等）",
   "uniqueStrengths": [
@@ -411,7 +472,7 @@ export async function researchCompany({
     ...pageExcerpts.map(p => p.text)
   ].join(" ");
 
-  const detectedIndustry = detectIndustry(allRawText, industryFamily);
+  let detectedIndustry = detectIndustry(allRawText);
 
   let businessSummary = "";
   let majorCompetitor = "";
@@ -431,6 +492,11 @@ export async function researchCompany({
       majorCompetitor = llmResult.majorCompetitor || "";
       uniqueStrengths = Array.isArray(llmResult.uniqueStrengths) ? llmResult.uniqueStrengths.filter(Boolean) : [];
       customerVoices = Array.isArray(llmResult.customerVoices) ? llmResult.customerVoices.filter(Boolean) : [];
+      if (llmResult.industryFamily && VALID_INDUSTRIES.includes(String(llmResult.industryFamily).trim())) {
+        detectedIndustry = String(llmResult.industryFamily).trim();
+      } else {
+        detectedIndustry = detectIndustry(`${cleanName} ${businessSummary} ${uniqueStrengths.join(" ")}`);
+      }
     }
   }
 

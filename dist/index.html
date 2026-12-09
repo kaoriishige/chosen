@@ -1345,12 +1345,72 @@
       // URLやテキストから実在する強みだけを抽出して動的に5つの切り口を生成するエンジン
       // （※サイトに書かれていない記念日プロポーズなどの架空サービスは絶対に出さない）
       // ==========================================
+      // テキスト（企業名・事業の特徴）から誤爆なしで業種を推定するヘルパー
+      function inferIndustryFromText(text, title, fallbackIndustry) {
+        const clean = `${title || ""} ${text || ""}`
+          .replace(/新宿|原宿|宿毛|宿場|下宿|宿題|宿命|合宿/g, " ");
+        const rules = [
+          {
+            industry: "宿泊・観光・温泉旅館",
+            patterns: [/温泉旅館/g, /旅館/g, /ホテル/g, /民宿/g, /ペンション/g, /露天風呂/g, /宿泊/g, /客室/g, /湯治/g]
+          },
+          {
+            industry: "小売・EC・D2C・専門店",
+            patterns: [/直売所/g, /農産物/g, /道の駅/g, /八百屋/g, /精肉/g, /鮮魚/g, /お菓子/g, /スイーツ/g, /パン屋/g, /ベーカリー/g, /雑貨/g, /専門店/g, /ネットショップ/g, /オンラインショップ/g, /通販/g, /物産/g, /土産/g, /直売/g]
+          },
+          {
+            industry: "飲食・カフェ・レストラン",
+            patterns: [/レストラン/g, /カフェ/g, /喫茶/g, /居酒屋/g, /ラーメン/g, /寿司/g, /鮨/g, /焼肉/g, /イタリアン/g, /フレンチ/g, /飲食/g, /ランチ/g, /ディナー/g, /定食/g, /蕎麦/g, /うどん/g, /食堂/g]
+          },
+          {
+            industry: "美容・健康・サロン・治療院",
+            patterns: [/エステ/g, /整体/g, /整骨/g, /接骨/g, /美容室/g, /美容院/g, /ヘアサロン/g, /ネイル/g, /まつエク/g, /リラクゼーション/g, /マッサージ/g, /治療院/g, /鍼灸/g, /サロン/g]
+          },
+          {
+            industry: "医療・介護・福祉",
+            patterns: [/クリニック/g, /歯科/g, /歯医者/g, /医院/g, /病院/g, /内科/g, /外科/g, /介護/g, /デイサービス/g, /訪問看護/g, /福祉/g, /薬局/g]
+          },
+          {
+            industry: "BtoB・IT・SaaS・受託開発",
+            patterns: [/SaaS/gi, /クラウド/g, /受託開発/g, /システム開発/g, /ITコンサル/gi, /DX支援/gi, /ソフトウェア/g, /アプリ開発/g, /Web制作/gi, /ホームページ制作/g]
+          },
+          {
+            industry: "教育・スクール・コンサルティング",
+            patterns: [/学習塾/g, /進学塾/g, /スクール/g, /英会話/g, /教室/g, /講座/g, /研修/g, /コンサルティング/g, /コーチング/g]
+          },
+          {
+            industry: "建設・不動産・リフォーム・士業",
+            patterns: [/工務店/g, /リフォーム/g, /不動産/g, /建設/g, /建築/g, /注文住宅/g, /外壁塗装/g, /税理士/g, /行政書士/g, /司法書士/g, /弁護士/g, /社労士/g]
+          },
+          {
+            industry: "製造業・メーカー・卸売",
+            patterns: [/製造業/g, /工場/g, /メーカー/g, /金属加工/g, /精密加工/g, /部品製造/g, /卸売/g, /問屋/g, /酒造/g, /醸造/g]
+          }
+        ];
+
+        let bestIndustry = "";
+        let bestScore = 0;
+        for (const rule of rules) {
+          let score = 0;
+          for (const pat of rule.patterns) {
+            const m = clean.match(pat);
+            if (m) score += m.length;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            bestIndustry = rule.industry;
+          }
+        }
+        return bestScore > 0 ? bestIndustry : (fallbackIndustry || "その他サービス業");
+      }
+
       function generateDynamicSlotsFromText(text, title, industry) {
+        const resolvedIndustry = String(industry || "").trim() || inferIndustryFromText(text, title, "その他サービス業");
         const full = ((text || "") + " " + (title || "")).toLowerCase();
         const detected = [];
 
-        // --- 宿泊・温泉旅館向けキーワード検出 ---
-        if (industry.includes("宿泊") || full.includes("旅館") || full.includes("ホテル") || full.includes("温泉")) {
+        // --- 宿泊・温泉旅館向け（業種が宿泊のときのみ適用） ---
+        if (resolvedIndustry.includes("宿泊")) {
           // 1. ペット・猫・犬
           if (full.includes("猫") || full.includes("ペット") || full.includes("犬") || full.includes("愛猫") || full.includes("愛犬") || full.includes("わんちゃん")) {
             detected.push({
@@ -1442,8 +1502,8 @@
 
         }
 
-        // --- BtoB・IT向けキーワード検出 ---
-        else if (industry.includes("BtoB") || full.includes("システム") || full.includes("it") || full.includes("コンサル") || full.includes("ソフト") || full.includes("開発")) {
+        // --- BtoB・IT向け（業種がBtoB・ITのときのみ適用 ※"it"部分一致の誤爆を完全排除） ---
+        else if (resolvedIndustry.includes("BtoB") || resolvedIndustry.includes("IT")) {
           detected.push({
             title: "業務属人化解消・現場定着伴走軸",
             marketingRole: "公式サイトTOP・メインサービスLP・導入事例集",
@@ -1491,8 +1551,8 @@
           });
         }
 
-        // --- 飲食・カフェ・レストラン向け ---
-        else if (industry.includes("飲食") || full.includes("カフェ") || full.includes("レストラン") || full.includes("ランチ") || full.includes("居酒屋") || full.includes("パン") || full.includes("コーヒー")) {
+        // --- 飲食・カフェ・レストラン向け（業種が飲食のときのみ適用） ---
+        else if (resolvedIndustry.includes("飲食")) {
           detected.push(
             {
               title: "素材と手作りにこだわる本物の味軸",
@@ -1524,8 +1584,8 @@
           );
         }
 
-        // --- 美容・健康・サロン・治療院向け ---
-        else if (industry.includes("美容") || industry.includes("サロン") || industry.includes("治療院") || full.includes("整体") || full.includes("エステ") || full.includes("クリニック") || full.includes("美容室")) {
+        // --- 美容・健康・サロン・治療院向け（業種が美容・健康・医療のときのみ適用） ---
+        else if (resolvedIndustry.includes("美容") || resolvedIndustry.includes("サロン") || resolvedIndustry.includes("治療院") || resolvedIndustry.includes("医療")) {
           detected.push(
             {
               title: "根本原因にアプローチする確実な改善軸",
@@ -1557,8 +1617,8 @@
           );
         }
 
-        // --- 教育・スクール・コンサルティング向け ---
-        else if (industry.includes("教育") || industry.includes("スクール") || industry.includes("コンサル") || full.includes("塾") || full.includes("教室") || full.includes("講座")) {
+        // --- 教育・スクール・コンサルティング向け（業種が教育のときのみ適用） ---
+        else if (resolvedIndustry.includes("教育") || resolvedIndustry.includes("スクール") || resolvedIndustry.includes("コンサル")) {
           detected.push(
             {
               title: "挫折させない個別伴走・成果達成軸",
@@ -1581,8 +1641,8 @@
           );
         }
 
-        // --- 小売・EC・専門店・直売・生産者向け（大手スーパー・量販店には絶対に真似できない5つの独自切り口） ---
-        else if (industry.includes("小売") || industry.includes("EC") || industry.includes("専門店") || full.includes("直売") || full.includes("農家") || full.includes("生産") || full.includes("販売") || full.includes("屋")) {
+        // --- 小売・EC・専門店・直売・生産者向け（業種が小売・EC・専門店のときのみ適用） ---
+        else if (resolvedIndustry.includes("小売") || resolvedIndustry.includes("EC") || resolvedIndustry.includes("専門店")) {
           const cLabel = (title || "").trim() || "当店";
           detected.push(
             {
@@ -1633,8 +1693,8 @@
           );
         }
 
-        // --- 建設・不動産・リフォーム・製造業向け ---
-        else if (industry.includes("建設") || industry.includes("不動産") || industry.includes("製造")) {
+        // --- 建設・不動産・リフォーム・製造業向け（業種が建設・不動産・製造のときのみ適用） ---
+        else if (resolvedIndustry.includes("建設") || resolvedIndustry.includes("不動産") || resolvedIndustry.includes("製造")) {
           detected.push(
             {
               title: "大手の下請け丸投げとは違う「職人・作り手直結」軸",
@@ -1739,13 +1799,13 @@
         1: {
           label: "★ 第1優先（メイン看板・フラッグシップ）",
           role: "公式サイトTOP一番上・メイン看板・パンフレット表紙・代表メッセージ",
-          desc: "お店や会社の『代表コンセプト』。初見の顧客に『何のお店・宿なのか』を一瞬で認知させ、第一選択肢にします。",
+          desc: "お店や会社の『代表コンセプト』。初見の顧客に『何のお店・会社なのか』を一瞬で認知させ、第一選択肢にします。",
           badgeClass: "p1"
         },
         2: {
           label: "第2優先（主力サブ・専用LP）",
-          role: "Google検索広告・専用ランディングページ（LP）・主力宿泊プラン",
-          desc: "メインとは異なる切実なニーズ（例：ぬる湯・湯治等）を持つ客層向け。専用LPや広告でピンポイントに成約させます。",
+          role: "Google検索広告・専用ランディングページ（LP）・主力商品/プラン訴求",
+          desc: "メインとは異なる切実なニーズを持つ客層向け。専用LPや広告でピンポイントに成約させます。",
           badgeClass: "sub"
         },
         3: {
@@ -1976,28 +2036,14 @@
       let isRecording = false;
 
       // ローカルストレージ復元
-      // 古いキャッシュや不適切な記念日スロットを強制的に自動浄化する関数
+      // スロット配列の形式を安全に整える関数（他業種を勝手に別業種へ置換するバグを撤去）
       function sanitizeSlots(slots) {
         if (!slots || !Array.isArray(slots)) return slots;
-        return slots.map((s, idx) => {
-          const t = s.title || "";
-          const f = s.friction || "";
-          const tgt = s.target || "";
-          if (t.includes("記念日") || t.includes("ハレの日") || f.includes("記念日") || tgt.includes("プロポーズ")) {
-            return {
-              id: s.id || `slot_${idx + 1}`,
-              priority: s.priority || (idx + 1),
-              title: "人懐っこい看板猫とのふれあい癒やし軸",
-              marketingRole: "猫好き向けSNS・猫旅専門メディア・口コミ展開",
-              friction: "ペットは飼えないけれど猫が大好きで、アットホームな宿で本物の猫と心ゆくまで触れ合って癒やされたい。",
-              desired: "人懐っこい看板猫にお出迎えされ、のんびり日向ぼっこする姿を眺めながら日常の疲れを完全に癒やしたい。",
-              target: "日常の仕事に疲れ、人懐っこい看板猫に温かく出迎えられて心から癒やされたい猫好きの旅人・一人客",
-              outcome: "看板猫の愛らしい仕草や温もりに触れることで、日頃のストレスや孤独感が消え去り、心がじんわり温まる深い癒やしを得られる。",
-              evidence: "宿の看板猫たちが自然体で館内でお出迎えし、猫好きのお客様を家族のように温かく迎えるアットホームな雰囲気があるから。"
-            };
-          }
-          return s;
-        });
+        return slots.map((s, idx) => ({
+          ...s,
+          id: s.id || `slot_${idx + 1}`,
+          priority: Number(s.priority) || (idx + 1)
+        }));
       }
 
       function loadState() {
@@ -2034,7 +2080,38 @@
           state.editingSlotIndex = null;
           state.isGeneratingSlots = false;
           state.isGeneratingActions = false;
-          // 企業名がサンプル（月見の湯 翠水亭）以外なのに、旅館サンプルの後半3アクションが残っていたら自動で最新企業用に更新
+          // 企業名がサンプル（月見の湯 翠水亭）以外なのに、旅館サンプルのスロットや後半3アクションが残っていたら自動で最新企業用に更新
+          const inferredLoadedIndustry = inferIndustryFromText(
+            `${state.answers.business || ""} ${(state.answers.uniqueStrengths || []).join(" ")}`,
+            state.answers.companyName || "",
+            state.answers.industryFamily || ""
+          );
+          if (
+            state.answers.companyName &&
+            state.answers.companyName !== "月見の湯 翠水亭" &&
+            inferredLoadedIndustry &&
+            inferredLoadedIndustry !== state.answers.industryFamily &&
+            inferredLoadedIndustry !== "その他サービス業"
+          ) {
+            state.answers.industryFamily = inferredLoadedIndustry;
+          }
+          const slotsText = (state.answers.slots || []).map(s => `${s.title || ""} ${s.target || ""} ${s.evidence || ""}`).join(" ");
+          if (
+            state.answers.companyName &&
+            state.answers.companyName !== "月見の湯 翠水亭" &&
+            !String(state.answers.industryFamily || "").includes("宿泊") &&
+            /ペット.*同伴宿泊|源泉ぬる湯|看板猫|温泉旅行|貸切風呂|チェックイン/.test(slotsText)
+          ) {
+            const fixedSlots = generateDynamicSlotsFromText(
+              `${state.answers.companyName || ""} ${state.answers.business || ""}`,
+              state.answers.companyName || "",
+              state.answers.industryFamily || "その他サービス業"
+            );
+            if (fixedSlots && fixedSlots.length === 5) {
+              state.answers.slots = fixedSlots;
+              state.step1Signature = "";
+            }
+          }
           if (
             state.answers.companyName &&
             state.answers.companyName !== "月見の湯 翠水亭" &&
@@ -2341,12 +2418,12 @@
                 <div style="background:#ffffff; border:1px solid #fed7aa; border-left:4px solid #d97706; border-radius:8px; padding:10px 12px;">
                   <strong style="color:#b45309; display:block; margin-bottom:2px;">★ 第1優先【メイン看板・フラッグシップ】</strong>
                   <span style="color:var(--ink-soft); display:block; margin-bottom:4px;"><strong>使い道:</strong> 公式サイトTOPの一番上・名刺・メイン看板・パンフレット表紙</span>
-                  <span style="color:var(--muted); font-size:0.75rem;">一目で「何のお店・宿なのか」を認知させ、他社との差別化を決定づける看板メッセージにします。</span>
+                  <span style="color:var(--muted); font-size:0.75rem;">一目で「何のお店・会社なのか」を認知させ、他社との差別化を決定づける看板メッセージにします。</span>
                 </div>
                 <div style="background:#ffffff; border:1px solid #bae6fd; border-left:4px solid #0284c7; border-radius:8px; padding:10px 12px;">
                   <strong style="color:#0369a1; display:block; margin-bottom:2px;">第2・第3優先【主力サブ・専用LP・季節企画】</strong>
-                  <span style="color:var(--ink-soft); display:block; margin-bottom:4px;"><strong>使い道:</strong> Google検索広告（リスティング）・専用LP・予約サイト主力プラン</span>
-                  <span style="color:var(--muted); font-size:0.75rem;">メイン看板とは異なる切実なニーズ（ぬる湯、静寂、一人旅など）を持つ顧客を専用ページで確実に刈り取ります。</span>
+                  <span style="color:var(--ink-soft); display:block; margin-bottom:4px;"><strong>使い道:</strong> Google検索広告（リスティング）・専用LP・SNS特集/主力商品企画</span>
+                  <span style="color:var(--muted); font-size:0.75rem;">メイン看板とは異なる切実なニーズを持つ顧客を、専用ページや特集発信で確実に惹きつけます。</span>
                 </div>
                 <div style="background:#ffffff; border:1px solid #bbf7d0; border-left:4px solid #16a34a; border-radius:8px; padding:10px 12px;">
                   <strong style="color:#15803d; display:block; margin-bottom:2px;">第4・第5優先【AI検索FAQ・オウンドメディア】</strong>
@@ -2550,7 +2627,7 @@
                     id="aiOutcomeChatInput"
                     class="form-input"
                     style="flex:1; min-width:220px; background:#ffffff; border-color:#a78bfa;"
-                    placeholder="例：個室料理ではなく家庭料理に変えて／〇〇はやっていないので消して"
+                    placeholder="例：もっと分かりやすく短くして／〇〇という表現は実態と違うので△△に変えて"
                     onkeydown="if(event.key==='Enter'){event.preventDefault(); window.submitOutcomeChatInput();}"
                   />
                   <button type="button" class="voice-btn" data-target="aiOutcomeChatInput" style="background:#fff;">🎙 音声で指示</button>
@@ -2658,7 +2735,7 @@
                     id="aiEvidenceChatInput"
                     class="form-input"
                     style="flex:1; min-width:220px; background:#ffffff; border-color:#a78bfa;"
-                    placeholder="例：12歳未満の宿泊制限はしていないので変えて／貸切風呂があることに変えて"
+                    placeholder="例：〇〇という設備は無いので消して／創業30年の実績や丁寧な対応を根拠に入れて"
                     onkeydown="if(event.key==='Enter'){event.preventDefault(); window.submitEvidenceChatInput();}"
                   />
                   <button type="button" class="voice-btn" data-target="aiEvidenceChatInput" style="background:#fff;">🎙 音声で指示</button>
@@ -2835,8 +2912,8 @@
                   第1優先【${escapeHtml(p1.title)}】のインフルエンスステートメントを掲げ、「何のお店・会社なのか」を一目で認知させます。
                 </div>
                 <div style="padding:10px; background:#f0fdfa; border-radius:8px;">
-                  <strong style="color:var(--teal-dark);">2. セグメント別専用LP・宿泊プラン:</strong>
-                  第2〜5優先の各切り口について、検索キーワードや特定ニーズ（ぬる湯、看板猫、一人旅等）に応じた個別ページを用意し、取りこぼしを防ぎます。
+                  <strong style="color:var(--teal-dark);">2. セグメント別専用LP・商品/サービス別企画:</strong>
+                  第2〜5優先の各切り口（${escapeHtml((state.answers.slots || []).filter(s => s.priority !== 1).slice(0, 3).map(s => s.title).join("・") || "各サブ切り口")}等）について、検索キーワードや特定ニーズに応じた個別ページ・SNS企画を用意し、取りこぼしを防ぎます。
                 </div>
                 <div style="padding:10px; background:#e0f2fe; border-radius:8px;">
                   <strong style="color:#0369a1;">3. AI検索（Perplexity/ChatGPT等）対策:</strong>
@@ -3132,6 +3209,13 @@
         state.answers.companyWebsiteUrl = normalizedWeb;
         state.answers.snsUrls = rawSns;
         state.answers.googleMapsUrl = normalizedMaps;
+        // 前の店舗の調査データや署名が新しい店舗に混ざらないようリセット
+        state.answers.majorCompetitor = "";
+        state.answers.uniqueStrengths = [];
+        state.answers.customerVoices = [];
+        state.answers.researchSources = [];
+        state.step1Signature = "";
+        state.actionsSignature = "";
         saveState();
 
         if (btn) btn.disabled = true;
@@ -3149,7 +3233,7 @@
             body: JSON.stringify({
               companyName,
               address,
-              industryFamily: state.answers.industryFamily,
+              industryFamily: "",
               websiteUrl: state.answers.companyWebsiteUrl || "",
               snsUrls: state.answers.snsUrls || "",
               googleMapsUrl: state.answers.googleMapsUrl || ""
@@ -3199,8 +3283,8 @@
           saveState();
           renderQuestionPanel();
 
-          // 5. 収集した実データ＆固有の強みから5つの切り口を自動生成（即時＋AIオーダーメイド）
-          syncSlotsWithStep1(true, `${companyName} ${address} ${data.businessSummary} ${(data.uniqueStrengths || []).join(" ")} ${data.rawCombinedText || ""}`);
+          // 5. 収集した実データ＆固有の強みから5つの切り口を自動生成（ノイズの混ざる生HTMLは渡さない）
+          syncSlotsWithStep1(true, `${companyName} ${address} ${data.businessSummary} ${(data.uniqueStrengths || []).join(" ")}`);
 
           const refreshedStatus = document.getElementById("researchStatusMsg");
           const sourcesHtml = (data.sources || []).slice(0, 4).map(s =>
@@ -3648,6 +3732,20 @@
       let latestSlotsRequestId = 0;
 
       async function syncSlotsWithStep1(useAi = true, extraContextText = "") {
+        // ステップ1の事業内容・企業名と業種カテゴリが矛盾していたら自動補正（初期値の旅館のまま別業種を入力したケース等を防止）
+        const cleanBizText = `${state.answers.business || ""} ${(state.answers.uniqueStrengths || []).join(" ")}`.trim();
+        const inferredIndustry = inferIndustryFromText(cleanBizText, state.answers.companyName || "", "");
+        if (
+          inferredIndustry &&
+          inferredIndustry !== "その他サービス業" &&
+          inferredIndustry !== state.answers.industryFamily &&
+          state.answers.companyName !== "月見の湯 翠水亭"
+        ) {
+          state.answers.industryFamily = inferredIndustry;
+          const indSelect = document.getElementById("industrySelect");
+          if (indSelect) indSelect.value = inferredIndustry;
+        }
+
         const sig = getStep1Signature();
         const reqId = ++latestSlotsRequestId;
         const fullText = extraContextText || `${state.answers.companyName || ""} ${state.answers.companyAddress || ""} ${state.answers.business || ""}`;
@@ -3908,9 +4006,9 @@
         const prevStep = state.currentStep;
         state.currentStep = idx;
 
-        // ステップ1で入力内容が変わっていたら、ステップ2（以降）へ進む際に必ず5つの切り口と後半3アクションを自動再生成！
+        // ステップ1の入力内容と切り口がズレていたら、どのステップから移動しても必ず5つの切り口と後半3アクションを自動同期！
         const currentSig = getStep1Signature();
-        const needsSync = (prevStep === 0 && idx >= 1 && state.step1Signature !== currentSig);
+        const needsSync = (idx >= 1 && state.step1Signature !== currentSig);
         const needsActionsSync = (idx >= 4 && state.actionsSignature !== currentSig);
 
         if (needsActionsSync && !needsSync) {
@@ -3958,11 +4056,16 @@
       window.goToStepAndSlot = (stepIdx, slotIdx) => {
         state.currentStep = stepIdx;
         state.selectedSlotIndex = slotIdx;
+        const currentSig = getStep1Signature();
+        const needsSync = (stepIdx >= 1 && state.step1Signature !== currentSig);
         saveState();
         renderHeroSteps();
         renderStepNavList();
         renderQuestionPanel();
         renderStrategyBoard();
+        if (needsSync) {
+          syncSlotsWithStep1(true);
+        }
       };
 
       // 現在の事業内容やURLテキストから切り口を再生成（AIオーダーメイド）
