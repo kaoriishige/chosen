@@ -2205,6 +2205,48 @@
                   <input type="url" id="googleMapsUrlInput" class="form-input" style="width:100%; background:#ffffff;" placeholder="https://maps.app.goo.gl/... または https://www.google.com/maps/place/..." value="${escapeHtml(state.answers.googleMapsUrl || '')}" />
                 </div>
 
+                <!-- ★オーナーの本音・ストーリー（過去 → 現状の困りごと → 未来）もボタンより上に配置 -->
+                <div style="border-top:1px dashed #99f6e4; padding-top:12px; margin-top:4px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                    <div style="font-size:0.84rem; font-weight:800; color:var(--teal-dark); display:flex; align-items:center; gap:6px;">
+                      <span>🌱</span>
+                      <span>オーナーの本音・ストーリー（過去 → 現状の困りごと → 未来）</span>
+                    </div>
+                    <span style="font-size:0.72rem; font-weight:700; color:#0f766e; background:#ccfbf1; padding:2px 8px; border-radius:999px;">任意・1行でも書くとAIの精度UP</span>
+                  </div>
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                    <div style="background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
+                      <label class="form-label" for="storyPastInput" style="font-size:0.78rem; margin-bottom:4px;">
+                        <span>🕰️ 過去（始めたきっかけ・創業の思い）</span>
+                      </label>
+                      <textarea id="storyPastInput" class="form-textarea" style="min-height:72px; font-size:0.8rem;" placeholder="例：昔は大手流通に卸していたが、本当に美味しい状態で届けたくて直売を始めた">${escapeHtml(state.answers.storyPast || '')}</textarea>
+                      <div class="voice-bar" style="margin-top:4px;">
+                        <button type="button" class="voice-btn" data-target="storyPastInput" style="padding:4px 8px; font-size:0.72rem;">🎙 話して入力</button>
+                      </div>
+                    </div>
+
+                    <div style="background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
+                      <label class="form-label" for="currentPainInput" style="font-size:0.78rem; margin-bottom:4px;">
+                        <span>💭 現状の困りごと（今の悩み・課題）</span>
+                      </label>
+                      <textarea id="currentPainInput" class="form-textarea" style="min-height:72px; font-size:0.8rem;" placeholder="例：大手スーパーと価格で比べられてしまう／良さがSNSやネットで伝わっていない">${escapeHtml(state.answers.currentPain || '')}</textarea>
+                      <div class="voice-bar" style="margin-top:4px;">
+                        <button type="button" class="voice-btn" data-target="currentPainInput" style="padding:4px 8px; font-size:0.72rem;">🎙 話して入力</button>
+                      </div>
+                    </div>
+
+                    <div style="background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
+                      <label class="form-label" for="futureVisionInput" style="font-size:0.78rem; margin-bottom:4px;">
+                        <span>🚀 未来（こうなりたい・理想のお客様）</span>
+                      </label>
+                      <textarea id="futureVisionInput" class="form-textarea" style="min-height:72px; font-size:0.8rem;" placeholder="例：価格ではなく作り手の思いに共感して通ってくれる常連ファンを増やしたい">${escapeHtml(state.answers.futureVision || '')}</textarea>
+                      <div class="voice-bar" style="margin-top:4px;">
+                        <button type="button" class="voice-btn" data-target="futureVisionInput" style="padding:4px 8px; font-size:0.72rem;">🎙 話して入力</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <div style="display:flex; justify-content:flex-end; margin-top:4px;">
                   <button type="button" id="researchCompanyBtn" class="url-fetch-btn" style="padding:11px 24px; font-size:0.9rem; background:linear-gradient(135deg, #6d28d9, #0d9488); box-shadow:0 4px 12px rgba(109,40,217,0.2);">
                     <span>🔎</span>
@@ -2233,10 +2275,10 @@
               </div>
             ` : ''}
 
-            <!-- 業種選択 -->
+            <!-- 業種選択（自動判定・手動変更可） -->
             <div class="form-group">
               <label class="form-label" for="industrySelect">
-                <span>あなたの事業の業種</span>
+                <span>あなたの事業の業種（自動判定・変更可）</span>
                 <span class="req">必須</span>
               </label>
               <p class="form-helper">業種にあわせて、AIが店舗や企業の多角的な5つの切り口を自動生成します。</p>
@@ -2247,63 +2289,17 @@
               </select>
             </div>
 
-            <!-- 事業概要・商品サービスの特徴 -->
+            <!-- 事業概要・商品サービスの特徴（上のボタンで自動記入される出力欄） -->
             <div class="form-group">
               <label class="form-label" for="businessInput">
-                <span>商品・サービス・事業の特徴</span>
+                <span>商品・サービス・事業の特徴（自動記入・追記修正可）</span>
                 <span class="req">必須</span>
               </label>
-              <p class="form-helper">上の「Web自動調査」または「HP・SNS解析」を実行すると自動記入されます。直接追記・修正も可能です。</p>
+              <p class="form-helper">上のボタンを押すとWeb上の調査結果がここに自動記入されます。直接追記・修正も可能です。</p>
               <textarea id="businessInput" class="form-textarea" style="min-height:115px;" placeholder="例：静かな自然に囲まれた山あいで、全室ペット同伴対応の客室と、加水加温なしの100%源泉かけ流し温泉、地元の旬の料理を提供する小さな温泉宿です。">${escapeHtml(state.answers.business)}</textarea>
               <div class="voice-bar">
                 <button type="button" class="voice-btn" data-target="businessInput">🎙 話して入力</button>
                 <span class="voice-hint">マイクを押して話すと文字入力できます</span>
-              </div>
-            </div>
-
-            <!-- ★オーナーの本音・ストーリー（過去 → 現状の困りごと → 未来） -->
-            <div style="background:linear-gradient(135deg, #f8fafc, #f0fdfa); border:1.5px solid #99f6e4; border-radius:12px; padding:16px; margin-top:6px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-                <div style="font-size:0.92rem; font-weight:800; color:var(--teal-dark); display:flex; align-items:center; gap:6px;">
-                  <span>🌱</span>
-                  <span>オーナーの本音・ストーリー（過去 → 現状の困りごと → 未来）</span>
-                </div>
-                <span style="font-size:0.73rem; font-weight:700; color:#0f766e; background:#ccfbf1; padding:2px 8px; border-radius:999px;">任意・1行でも書くとAIの精度が劇的UP！</span>
-              </div>
-              <p style="margin:0 0 12px; font-size:0.78rem; color:var(--ink-soft); line-height:1.5;">
-                Web上には載っていない「始めた思い（過去）」「今の悩み（現状）」「こうなりたい姿（未来）」を一言でも入れると、AIが<strong>あなただけの最強のビコーズ（選ばれる理由）と優先順位・後半3アクション</strong>を的確に導き出します。
-              </p>
-
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
-                <div style="background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
-                  <label class="form-label" for="storyPastInput" style="font-size:0.8rem; margin-bottom:4px;">
-                    <span>🕰️ 過去（始めたきっかけ・創業の思い）</span>
-                  </label>
-                  <textarea id="storyPastInput" class="form-textarea" style="min-height:76px; font-size:0.82rem;" placeholder="例：昔は大手流通に卸していたが、本当に美味しい状態で届けたくて直売を始めた">${escapeHtml(state.answers.storyPast || '')}</textarea>
-                  <div class="voice-bar" style="margin-top:4px;">
-                    <button type="button" class="voice-btn" data-target="storyPastInput" style="padding:4px 8px; font-size:0.73rem;">🎙 話して入力</button>
-                  </div>
-                </div>
-
-                <div style="background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
-                  <label class="form-label" for="currentPainInput" style="font-size:0.8rem; margin-bottom:4px;">
-                    <span>💭 現状の困りごと（今の悩み・課題）</span>
-                  </label>
-                  <textarea id="currentPainInput" class="form-textarea" style="min-height:76px; font-size:0.82rem;" placeholder="例：大手スーパーと価格で比べられてしまう／良さがSNSやネットで伝わっていない">${escapeHtml(state.answers.currentPain || '')}</textarea>
-                  <div class="voice-bar" style="margin-top:4px;">
-                    <button type="button" class="voice-btn" data-target="currentPainInput" style="padding:4px 8px; font-size:0.73rem;">🎙 話して入力</button>
-                  </div>
-                </div>
-
-                <div style="background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
-                  <label class="form-label" for="futureVisionInput" style="font-size:0.8rem; margin-bottom:4px;">
-                    <span>🚀 未来（こうなりたい・理想のお客様）</span>
-                  </label>
-                  <textarea id="futureVisionInput" class="form-textarea" style="min-height:76px; font-size:0.82rem;" placeholder="例：価格ではなく作り手の思いに共感して通ってくれる常連ファンを増やしたい">${escapeHtml(state.answers.futureVision || '')}</textarea>
-                  <div class="voice-bar" style="margin-top:4px;">
-                    <button type="button" class="voice-btn" data-target="futureVisionInput" style="padding:4px 8px; font-size:0.73rem;">🎙 話して入力</button>
-                  </div>
-                </div>
               </div>
             </div>
           `;
